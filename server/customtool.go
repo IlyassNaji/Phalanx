@@ -263,6 +263,7 @@ type httpExec struct {
 	TimeoutMs         int               `json:"timeout_ms"`
 	Proxy             string            `json:"proxy"`
 	UseRecordingProxy bool              `json:"use_recording_proxy"`
+	TLSServerName     string            `json:"tls_server_name"`
 }
 
 // toolExecFlags are the response-only *_set flags of maskToolExec; never stored.
@@ -557,6 +558,9 @@ func (s *Server) runHTTPTool(ctx context.Context, key string, execRaw json.RawMe
 	if strings.TrimSpace(rawURL) == "" {
 		return actool.Errorf("http url is empty"), nil
 	}
+	if strings.ContainsAny(spec.TLSServerName, "\r\n\t /\\") {
+		return actool.Errorf("TLS server name must be a hostname or IP address"), nil
+	}
 	// The hook saw the parameters, not the URL they render (nor a URL written in
 	// the template): the target gate reads the rendered URL here, before the
 	// tool's own timeout starts, so a wait for an approval does not consume it.
@@ -574,7 +578,12 @@ func (s *Server) runHTTPTool(ctx context.Context, key string, execRaw json.RawMe
 		return actool.Errorf(err.Error()), nil
 	}
 	for k, v := range spec.Headers {
-		req.Header.Set(k, renderTemplate(v, params, identity))
+		value := renderTemplate(v, params, identity)
+		if strings.EqualFold(k, "Host") {
+			req.Host = value
+			continue
+		}
+		req.Header.Set(k, value)
 	}
 	client := &http.Client{Timeout: timeoutOr(spec.TimeoutMs, 30000)}
 	// Every redirect hop goes through the target gate, as the rendered URL did.
@@ -603,22 +612,33 @@ func (s *Server) runHTTPTool(ctx context.Context, key string, execRaw json.RawMe
 // dials the proxy, which makes the connection to the target. A direct call in
 // a gated scope connects through the pinned dialer, to addresses a pin covers.
 func (s *Server) httpToolTransport(ctx context.Context, key string, spec httpExec) *http.Transport {
-	if tr := s.httpProxyTransport(spec); tr != nil {
-		return tr
+	tr := s.httpProxyTransport(spec)
+	if tr == nil {
+		gated := intercept.GateOn(ctx)
+		if !gated && spec.TLSServerName == "" {
+			return nil
+		}
+		base, ok := http.DefaultTransport.(*http.Transport)
+		if !ok {
+			base = &http.Transport{}
+		}
+		tr = base.Clone()
+		if gated {
+			// An environment proxy would be dialled instead of the target.
+			tr.Proxy = nil
+			tr.DialContext = intercept.PinnedDialer(key, true)
+			// One request per call: no idle connection outlives the call.
+			tr.DisableKeepAlives = true
+		}
 	}
-	if !intercept.GateOn(ctx) {
-		return nil
+	if spec.TLSServerName != "" {
+		tlsConfig := &tls.Config{}
+		if tr.TLSClientConfig != nil {
+			tlsConfig = tr.TLSClientConfig.Clone()
+		}
+		tlsConfig.ServerName = spec.TLSServerName
+		tr.TLSClientConfig = tlsConfig
 	}
-	base, ok := http.DefaultTransport.(*http.Transport)
-	if !ok {
-		base = &http.Transport{}
-	}
-	tr := base.Clone()
-	// An environment proxy would be dialled instead of the target.
-	tr.Proxy = nil
-	tr.DialContext = intercept.PinnedDialer(key, true)
-	// One request per call: no idle connection outlives the call.
-	tr.DisableKeepAlives = true
 	return tr
 }
 

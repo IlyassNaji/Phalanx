@@ -734,6 +734,7 @@ func (t *ToolSet) MainAgentTools() []actool.CoreTool {
 		t.insertAssets(), t.addCompanyScope(), t.listAssets(),
 		t.addFinding(), t.recordFact(),
 		t.addTaskScope(),
+		t.taskOpenVPN(), // privileged tunnel requests are brokered by the server and bound to this task
 		// list_untested_assets: query untested assets in this task's scope on demand
 		// (by type + paginated), and decide on supplementary testing yourself.
 		t.listUntestedAssets(),

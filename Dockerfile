@@ -28,7 +28,9 @@ RUN npm run build:static
 FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go mod download
 COPY . .
 # Reuse the frontend built above; build.sh skips its own frontend step.
 COPY --from=web /src/web/out ./server/webui/dist
@@ -37,7 +39,9 @@ ARG TARGETOS
 ARG TARGETARCH
 # Same flags as the release binaries job (ARTEX_COMPRESS=0, -trimpath,
 # -X main.version), driven through build.sh so there is one build path.
-RUN ARTEX_SKIP_FRONTEND=1 \
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    ARTEX_SKIP_FRONTEND=1 \
     ARTEX_SKIP_NPM_CI=1 \
     ARTEX_COMPRESS=0 \
     ARTEX_OUTPUT=/out/artex \
@@ -224,6 +228,27 @@ RUN npm install -g "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" "@playwright/cli@
 # directory (server/execpriv_unix.go); the browsers installed above stay in root's
 # cache, which /root's 0711 lets the executor reach.
 ENV PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
+# Keep optional VPN and AD/debugging packages after the cached recon/browser layers
+# so changing the environment toolbox does not rebuild the much larger BBOT install.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      openvpn ldap-utils smbclient samba-common-bin \
+      openssh-client socat proxychains4 libxml2-utils postgresql-client \
+      openjdk-17-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+ARG IMPACKET_VERSION=0.13.1
+ARG IMPACKET_WHEEL_SHA256=3e5349c1209cdd3b90bff6f8b61c0d89aea0f3dbba6ad02ad254b9d3ef2301d0
+RUN set -eux; \
+    python -m venv /opt/impacket; \
+    mkdir -p /tmp/impacket-wheel; \
+    /opt/impacket/bin/pip download --no-deps --only-binary=:all: --dest /tmp/impacket-wheel "impacket==${IMPACKET_VERSION}"; \
+    wheel="/tmp/impacket-wheel/impacket-${IMPACKET_VERSION}-py3-none-any.whl"; \
+    printf '%s  %s\n' "$IMPACKET_WHEEL_SHA256" "$wheel" | sha256sum -c -; \
+    /opt/impacket/bin/pip install --no-cache-dir "$wheel"; \
+    for tool in /opt/impacket/bin/*.py; do \
+      name="${tool##*/}"; name="${name%.py}"; \
+      ln -s "$tool" "/usr/local/bin/impacket-$name"; \
+    done; \
+    rm -rf /tmp/impacket-wheel
 WORKDIR /app
 # Binary compiled from source in the build stage above.
 COPY --from=build /out/artex /app/artex

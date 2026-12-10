@@ -167,6 +167,9 @@ type ToolSet struct {
 	// intent id (engine callback, wired by the planner): the worker injects it before
 	// its next tool call and re-plans, without being killed. nil = tool unavailable.
 	steerWork func(intentID int64, msg string) error
+	// taskVPN is the server-side privileged VPN broker, available only to the
+	// task's Main agent. Agent shell processes never receive network capabilities.
+	taskVPN func(ctx context.Context, taskID int64, action, profilePath string) (any, error)
 	// enrich, if set, receives async auto-completion triggers (DNS resolve for a
 	// domain, HTTP probe for a site). nil = no engine enrichment.
 	enrich EnrichTrigger
@@ -259,6 +262,12 @@ func NewToolSet(ts *db.ExplorationStore, worker string) *ToolSet {
 // SetTaskID sets the PG task id on this ToolSet so that report_finding can
 // dual-write to the standalone findings table (which survives task deletion).
 func (t *ToolSet) SetTaskID(id int64) { t.taskID = id }
+
+// SetTaskVPN wires the privileged task-scoped OpenVPN broker into a Main-agent
+// ToolSet. Other agent tool sets do not receive this callback.
+func (t *ToolSet) SetTaskVPN(fn func(context.Context, int64, string, string) (any, error)) {
+	t.taskVPN = fn
+}
 
 // SetCoverageEnabled records whether this task has the asset-coverage feature on
 // (default enabled). Passing false makes graphOverviewData omit the coverage block

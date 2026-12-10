@@ -1,4 +1,4 @@
-# ARTEX operations
+# PHALANX operations
 
 ## 1. Startup
 

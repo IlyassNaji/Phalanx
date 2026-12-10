@@ -1,4 +1,4 @@
-// ARTEX domain model — types used across the UI.
+// PHALANX domain model — types used across the UI.
 // Derived from the functional spec (section 7: key data shapes).
 
 export type TaskStatus = "created" | "queued" | "running" | "paused" | "done" | "failed" | "timeout";
@@ -48,6 +48,52 @@ export interface TaskCategory {
   task_count: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface CTFFlag {
+  id: string;
+  title: string;
+  value: string;
+  notes?: string;
+  lab_name?: string;
+  target?: string;
+  found_at: string;
+}
+
+export interface CTFState {
+  profile_name?: string;
+  profile_loaded: boolean;
+  status: "disconnected" | "connecting" | "connected" | "error";
+  message?: string;
+  connected_at?: string;
+  lab_name?: string;
+  target?: string;
+  notes?: string;
+  flags: CTFFlag[];
+  vpn_ready: boolean;
+}
+
+export interface MailboxConfig {
+  configured: boolean;
+  host: string;
+  port: number;
+  username: string;
+  has_password: boolean;
+}
+
+export interface MailboxMessage {
+  uid: number;
+  from: string;
+  subject: string;
+  date: string;
+  size: number;
+}
+
+export interface MailboxMessageDetail {
+  message: MailboxMessage;
+  body_text: string;
+  links: string[];
+  truncated: boolean;
 }
 
 export interface TaskTemplate {

@@ -1,5 +1,5 @@
 [Unit]
-Description=ARTEX application
+Description=PHALANX application
 After=network.target
 StartLimitIntervalSec=60
 StartLimitBurst=5

@@ -1,0 +1,10 @@
+services:
+  artex:
+    networks:
+      - default
+      - scopesentry-network
+
+networks:
+  scopesentry-network:
+    external: true
+    name: scopesentry-network

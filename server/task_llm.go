@@ -836,6 +836,12 @@ func (s *Server) agentsForTask(t *Task) *taskAgentBundle {
 	main.SetProxy(s.m.ProxyAddr(), s.m.ProxyCACert())
 	main.SetWebSearch(s.webSearchFor("mainagent"))
 	main.SetSteerWork(s.engine.SteerWork) // steer_work: real-time course correction on running work by a human
+	main.SetTaskVPN(func(ctx context.Context, taskID int64, action, profilePath string) (any, error) {
+		if s.taskVPN == nil {
+			return nil, errors.New("task VPN manager is unavailable")
+		}
+		return s.taskVPN.Manage(ctx, taskID, action, profilePath)
+	})
 	bundle := &taskAgentBundle{
 		runtime: goalRuntime, plannerRuntime: plannerRuntime, workerRuntime: workerRuntime,
 		mainRuntime: mainRuntime, pl: pl, wk: wk, main: main,

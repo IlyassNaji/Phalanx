@@ -67,6 +67,9 @@ import type {
   LLMTask,
   MCPServer,
   MCPTool,
+  MailboxConfig,
+  MailboxMessage,
+  MailboxMessageDetail,
   MissingSkill,
   ModelTokenStat,
   NotificationChannel,
@@ -95,6 +98,7 @@ import type {
   TaskAssetMutation,
   TaskAssetScopeMutation,
   TaskCategory,
+  CTFState,
   TaskConstraint,
   TaskGoal,
   TaskLLMResolutions,
@@ -146,7 +150,9 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`/api${path}`, {
     ...init,
     headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.body && !(typeof FormData !== "undefined" && init.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers as Record<string, string> | undefined),
     },
@@ -196,7 +202,7 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
 // send the cookie.
 // mockReport returns a canned Markdown report for the demo.
 function mockReport(_task?: string): string {
-  return `# ARTEX Penetration Test Report — Acme Corp
+  return `# PHALANX Penetration Test Report — Acme Corp
 
 ## Overview
 - Scope: acme.com (incl. www / admin / api / shop / vpn subdomains)
@@ -272,6 +278,29 @@ function interceptPageQuery(page: number, size: number, filter: InterceptApprova
 export const api = {
   // Backend application version (injected via ldflags at release, default "dev").
   health: () => get<{ ok: boolean; service: string; version: string; latest_version?: string }>("/health"),
+
+  // ---- CTF lab workspace ----
+  ctf: () => get<CTFState>("/ctf"),
+  ctfUploadProfile: (file: File) => {
+    const body = new FormData();
+    body.append("profile", file);
+    return http<CTFState>("/ctf/profile", { method: "POST", body });
+  },
+  ctfConnect: () => post<CTFState>("/ctf/connect"),
+  ctfDisconnect: () => post<CTFState>("/ctf/disconnect"),
+  ctfUpdateLab: (input: { name: string; target: string; notes: string }) => put<CTFState>("/ctf/lab", input),
+  ctfAddFlag: (input: { title: string; value: string; notes: string; lab_name: string; target: string }) => post<CTFState>("/ctf/flags", input),
+  ctfDeleteFlag: (id: string) => del<CTFState>(`/ctf/flags/${encodeURIComponent(id)}`),
+
+  // ---- read-only IMAP mailbox ----
+  mailboxConfig: () => get<MailboxConfig>("/mailbox/config"),
+  mailboxSave: (input: { host: string; port: number; username: string; password: string }) =>
+    put<MailboxConfig>("/mailbox/config", input),
+  mailboxRemove: () => del<{ ok: boolean }>("/mailbox/config"),
+  mailboxTest: () => post<{ ok: boolean; messages: number }>("/mailbox/test"),
+  mailboxMessages: (query: string) =>
+    get<{ messages: MailboxMessage[] }>(`/mailbox/messages?q=${encodeURIComponent(query)}`).then((r) => arr(r.messages)),
+  mailboxMessage: (uid: number) => get<MailboxMessageDetail>(`/mailbox/messages/${uid}`),
 
   // ---- auth ----
   authStatus: () => get<{ initialized: boolean }>("/auth/status"),
@@ -958,7 +987,7 @@ export const api = {
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = objectUrl;
-    a.download = "artex-traffic.har";
+    a.download = "phalanx-traffic.har";
     document.body.appendChild(a);
     a.click();
     a.remove();

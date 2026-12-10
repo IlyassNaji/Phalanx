@@ -1000,6 +1000,19 @@ function parseBody(body?: BodyInit | null): Record<string, unknown> {
   }
 }
 
+let mockCTFState: {
+  profile_name?: string;
+  profile_loaded: boolean;
+  status: "disconnected" | "connecting" | "connected" | "error";
+  message?: string;
+  connected_at?: string;
+  lab_name?: string;
+  target?: string;
+  notes?: string;
+  flags: Array<{ id: string; title: string; value: string; notes?: string; lab_name?: string; target?: string; found_at: string }>;
+  vpn_ready: boolean;
+} = { profile_loaded: false, status: "disconnected", flags: [], vpn_ready: true };
+
 export async function mockHandle<T>(method: string, rawPath: string, body?: BodyInit | null): Promise<T> {
   advanceMockRetests();
   await delay();
@@ -1013,6 +1026,43 @@ export async function mockHandle<T>(method: string, rawPath: string, body?: Body
 
 function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Record<string, unknown>): unknown {
   const task = q.get("task") ?? undefined;
+
+  if (path === "/ctf" && m === "GET") return mockCTFState;
+  if (path === "/ctf/profile" && m === "POST") {
+    mockCTFState = { ...mockCTFState, profile_name: "mock-lab.ovpn", profile_loaded: true, status: "disconnected", message: "" };
+    return mockCTFState;
+  }
+  if (path === "/ctf/connect" && m === "POST") {
+    mockCTFState = { ...mockCTFState, status: "connected", message: "VPN tunnel is connected", connected_at: new Date().toISOString() };
+    return mockCTFState;
+  }
+  if (path === "/ctf/disconnect" && m === "POST") {
+    mockCTFState = { ...mockCTFState, status: "disconnected", message: "", connected_at: undefined };
+    return mockCTFState;
+  }
+  if (path === "/ctf/lab" && m === "PUT") {
+    mockCTFState = { ...mockCTFState, lab_name: String(b.name ?? ""), target: String(b.target ?? ""), notes: String(b.notes ?? "") };
+    return mockCTFState;
+  }
+  if (path === "/ctf/flags" && m === "POST") {
+    mockCTFState = {
+      ...mockCTFState,
+      flags: [...mockCTFState.flags, {
+        id: `mock-${Date.now()}`,
+        title: String(b.title || `Flag ${mockCTFState.flags.length + 1}`),
+        value: String(b.value ?? ""),
+        notes: String(b.notes ?? ""),
+        lab_name: String(b.lab_name ?? ""),
+        target: String(b.target ?? ""),
+        found_at: new Date().toISOString(),
+      }],
+    };
+    return mockCTFState;
+  }
+  if (seg[0] === "ctf" && seg[1] === "flags" && seg.length === 3 && m === "DELETE") {
+    mockCTFState = { ...mockCTFState, flags: mockCTFState.flags.filter((flag) => flag.id !== seg[2]) };
+    return mockCTFState;
+  }
 
   if (path === "/chat/mentions" && m === "GET") {
     const kind = q.get("kind") ?? "";

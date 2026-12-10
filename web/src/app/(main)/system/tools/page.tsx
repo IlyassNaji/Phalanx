@@ -553,6 +553,7 @@ type ExecState = {
   timeout_ms: string;
   proxy: string;
   use_recording_proxy: boolean;
+  tls_server_name: string;
 };
 
 function CustomToolDialog({
@@ -572,7 +573,7 @@ function CustomToolDialog({
   const [description, setDescription] = React.useState("");
   const [kind, setKind] = React.useState<"shell" | "command" | "script" | "http">("shell");
   const [ex, setEx] = React.useState<ExecState>({
-    command: "", code: "", method: "GET", url: "", headers: "", body: "", timeout_ms: "", proxy: "", use_recording_proxy: false,
+    command: "", code: "", method: "GET", url: "", headers: "", body: "", timeout_ms: "", proxy: "", use_recording_proxy: false, tls_server_name: "",
   });
   const [schemaText, setSchemaText] = React.useState("");
   const [bound, setBound] = React.useState<string[]>([]);
@@ -589,7 +590,7 @@ function CustomToolDialog({
     setParamsText(""); setTestResult(null);
     if (edit === "new") {
       setKey(""); setDescription(""); setKind("shell");
-      setEx({ command: "", code: "", method: "GET", url: "", headers: "", body: "", timeout_ms: "", proxy: "", use_recording_proxy: false });
+      setEx({ command: "", code: "", method: "GET", url: "", headers: "", body: "", timeout_ms: "", proxy: "", use_recording_proxy: false, tls_server_name: "" });
       setSchemaText(""); setBound([]); setDeferred(false); setEnabled(true);
       return;
     }
@@ -608,6 +609,7 @@ function CustomToolDialog({
       timeout_ms: e.timeout_ms ? String(e.timeout_ms) : "",
       proxy: String(e.proxy ?? ""),
       use_recording_proxy: !!e.use_recording_proxy,
+      tls_server_name: String(e.tls_server_name ?? ""),
     });
     setSchemaText(t.schema && Object.keys(t.schema).length ? JSON.stringify(t.schema, null, 2) : "");
     setBound(t.agents ?? []);
@@ -626,7 +628,7 @@ function CustomToolDialog({
     if (ex.headers.trim()) {
       try { headers = JSON.parse(ex.headers); } catch { /* validated on save */ }
     }
-    return { method: ex.method, url: ex.url, headers, body: ex.body, timeout_ms: t, proxy: ex.proxy, use_recording_proxy: ex.use_recording_proxy };
+    return { method: ex.method, url: ex.url, headers, body: ex.body, timeout_ms: t, proxy: ex.proxy, use_recording_proxy: ex.use_recording_proxy, tls_server_name: ex.tls_server_name };
   }
 
   async function save() {
@@ -766,7 +768,15 @@ function CustomToolDialog({
               <div className="grid gap-1.5">
                 <Label className="text-xs">{t("Headers (JSON, may contain {param})")}</Label>
                 <Textarea className="font-mono text-xs" rows={2} value={ex.headers}
-                  placeholder={'{"Authorization": "Bearer {token}"}'} onChange={(e) => setEx({ ...ex, headers: e.target.value })} />
+                  placeholder={'{"Host": "geo.airways.htb", "Authorization": "Bearer {token}"}'} onChange={(e) => setEx({ ...ex, headers: e.target.value })} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-xs">{t("TLS server name / SNI override (optional)")}</Label>
+                <Input className="font-mono text-xs" value={ex.tls_server_name} placeholder="geo.airways.htb"
+                  onChange={(e) => setEx({ ...ex, tls_server_name: e.target.value })} />
+                <p className="text-muted-foreground text-xs">
+                  {t("For a virtual host, set the URL to its approved IP, then set the Host header and TLS server name. Recording proxy traffic keeps the request visible in traffic history.")}
+                </p>
               </div>
               <div className="grid gap-1.5">
                 <Label className="text-xs">{t("Body (may contain {param})")}</Label>

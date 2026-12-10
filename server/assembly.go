@@ -248,6 +248,7 @@ func wireTools(pg *db.DB, domainReg map[string]actool.CoreTool) {
 	// interactive_shell is on, so Bash points at shell_open for interactive programs
 	// without ever referencing a tool that isn't injected (§14.1/§14.2).
 	const bashInteractiveShellNote = "\n\nPrograms that need [interactive input] (msfconsole / interactive ssh login / REPLs like mysql, psql, python / password or yes/no prompts / nc reverse shells) must not use Bash (it has no stdin and would hang); open an interactive session with shell_open instead (and shell_close when done). One-shot, non-interactive commands still use Bash."
+	const bashEnvironmentToolsNote = "\n\nInstalled: ldapsearch/ldapwhoami, smbclient/rpcclient, impacket-*, ssh, socat, proxychains4, xmllint, psql, jq, zipinfo, jcmd/jstack. These run in the PHALANX executor, not on the remote target. For virtual hosts, the HTTP custom tool supports an IP URL, Host header, TLS SNI, and recording proxy. Tunnels and scanners may bypass traffic capture; stay within approved scope."
 	agent.SetToolResolve(func(ctx context.Context, agentKey string, tools []actool.CoreTool) []actool.CoreTool {
 		rows, err := pg.ListTools()
 		if err != nil {
@@ -308,13 +309,14 @@ func wireTools(pg *db.DB, domainReg map[string]actool.CoreTool) {
 				shellHints = append(shellHints, "- "+row.Key+": "+row.Description)
 			}
 		}
+		note := bashEnvironmentToolsNote
 		if len(shellHints) > 0 {
-			note := "\n\nThe following tools are installed in this bash environment and can be called directly via Bash:\n" + strings.Join(shellHints, "\n")
-			for i, t := range out {
-				if t.Name() == "Bash" {
-					out[i] = agent.DecorateTool(t, t.Description()+note, t.InputSchema())
-					break
-				}
+			note += "\n\nThe following additional tools are installed in this bash environment and can be called directly via Bash:\n" + strings.Join(shellHints, "\n")
+		}
+		for i, t := range out {
+			if t.Name() == "Bash" {
+				out[i] = agent.DecorateTool(t, t.Description()+note, t.InputSchema())
+				break
 			}
 		}
 		// interactive shell: gated purely by the agent's interactive_shell flag (like

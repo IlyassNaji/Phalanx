@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"net/netip"
 	"regexp"
 	"strings"
 )
@@ -25,7 +26,7 @@ var (
 
 // goalGateCheck returns a descriptive error when the goal is too ambiguous to
 // dispatch workers against. Order: explicit opt-out, length floor, target
-// presence (URL, domain, IPv4, localhost:port, or absolute path).
+// presence (URL, domain, IP literal or CIDR, localhost:port, or absolute path).
 func goalGateCheck(goal string) error {
 	g := strings.TrimSpace(goal)
 	if goalTargetlessRE.MatchString(g) {
@@ -35,8 +36,21 @@ func goalGateCheck(goal string) error {
 		return errors.New("goal is too short to carry a testable objective (min 80 chars): name the target and what counts as success; add the literal marker [targetless] only for genuinely target-less analysis tasks")
 	}
 	if goalURLRE.MatchString(g) || goalDomainRE.MatchString(g) ||
-		goalIPv4RE.MatchString(g) || goalLocalhostRE.MatchString(g) || goalPathRE.MatchString(g) {
+		goalIPv4RE.MatchString(g) || goalIPLiteral(g) || goalLocalhostRE.MatchString(g) || goalPathRE.MatchString(g) {
 		return nil
 	}
 	return errors.New("goal names no target: include the URL/host/IP/path under test (or the literal marker [targetless] for target-less analysis tasks) so workers cannot be dispatched against an unrelated asset")
+}
+
+func goalIPLiteral(goal string) bool {
+	for _, field := range strings.Fields(goal) {
+		candidate := strings.Trim(field, "[](){}.,;")
+		if _, err := netip.ParseAddr(candidate); err == nil {
+			return true
+		}
+		if _, err := netip.ParsePrefix(candidate); err == nil {
+			return true
+		}
+	}
+	return false
 }
