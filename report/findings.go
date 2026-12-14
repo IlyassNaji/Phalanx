@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/IlyassNaji/phalanx/db"
 )
 
 // Rendering for the findings page "Export": renders a batch of findings table rows
