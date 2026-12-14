@@ -57,6 +57,7 @@ type CTFManager struct {
 	statePath   string
 	state       CTFState
 	cmd         *exec.Cmd
+	deadline    *time.Timer // gives up on a connection attempt; see ctf_reason.go
 }
 
 func newCTFManager(keyDir string, ctx context.Context) *CTFManager {
@@ -237,6 +238,7 @@ func (m *CTFManager) connect() (CTFState, error) {
 	m.state.Status = "connecting"
 	m.state.Message = "Starting the VPN tunnel"
 	m.state.ConnectedAt = nil
+	m.startDeadlineLocked(cmd)
 	_ = m.saveLocked()
 	state := m.snapshotLocked()
 	m.mu.Unlock()
@@ -265,6 +267,7 @@ func (m *CTFManager) watchOpenVPN(cmd *exec.Cmd, stdout, stderr io.Reader) {
 		return
 	}
 	m.cmd = nil
+	m.stopDeadlineLocked()
 	if m.state.Status != "error" {
 		m.state.Status = "error"
 		if err != nil {
@@ -292,6 +295,23 @@ func (m *CTFManager) consumeOpenVPNLine(cmd *exec.Cmd, line string) {
 		m.state.Message = "VPN tunnel is connected"
 		now := time.Now().UTC()
 		m.state.ConnectedAt = &now
+		m.stopDeadlineLocked()
+		_ = m.saveLocked()
+		return
+	}
+	if m.state.Status == "connected" && strings.Contains(lower, "process restarting") {
+		m.state.Status = "connecting"
+		m.state.Message = "The VPN connection was lost; reconnecting"
+		m.state.ConnectedAt = nil
+		m.startDeadlineLocked(cmd)
+		_ = m.saveLocked()
+		return
+	}
+	if reason, fatal := vpnReason(line); reason != "" && m.state.Status == "connecting" {
+		m.state.Message = reason
+		if fatal {
+			m.failLocked(cmd, reason)
+		}
 		_ = m.saveLocked()
 		return
 	}
@@ -307,6 +327,7 @@ func (m *CTFManager) disconnect() CTFState {
 	m.mu.Lock()
 	cmd := m.cmd
 	m.cmd = nil
+	m.stopDeadlineLocked()
 	m.state.Status = "disconnected"
 	m.state.Message = ""
 	m.state.ConnectedAt = nil
