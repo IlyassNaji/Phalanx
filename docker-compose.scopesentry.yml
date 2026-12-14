@@ -1,5 +1,5 @@
 services:
-  artex:
+  phalanx:
     networks:
       - default
       - scopesentry-network

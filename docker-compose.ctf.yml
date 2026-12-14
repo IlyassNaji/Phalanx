@@ -1,7 +1,7 @@
 # Optional overlay for the CTF workspace's OpenVPN client.
 # Use with: docker compose -f docker-compose.yml -f docker-compose.ctf.yml up -d --build
 services:
-  artex:
+  phalanx:
     cap_add:
       - NET_ADMIN
     devices:
