@@ -291,6 +291,7 @@ export const api = {
   ctfConnect: () => post<CTFState>("/ctf/connect"),
   ctfDisconnect: () => post<CTFState>("/ctf/disconnect"),
   ctfUpdateLab: (input: { name: string; target: string; notes: string }) => put<CTFState>("/ctf/lab", input),
+  ctfSetStealth: (on: boolean) => post<CTFState>("/ctf/stealth", { stealth: on }),
   ctfAddFlag: (input: { title: string; value: string; notes: string; lab_name: string; target: string }) => post<CTFState>("/ctf/flags", input),
   ctfDeleteFlag: (id: string) => del<CTFState>(`/ctf/flags/${encodeURIComponent(id)}`),
 

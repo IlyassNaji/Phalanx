@@ -71,6 +71,7 @@ export interface CTFState {
   notes?: string;
   flags: CTFFlag[];
   vpn_ready: boolean;
+  stealth: boolean; // when on, new CTF tasks carry a stealth directive
 }
 
 // A retrospective note an agent wrote about a task: what blocked the mission, a

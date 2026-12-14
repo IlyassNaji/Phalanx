@@ -3,11 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, Flag, Loader2, Plus, RefreshCw, Save, Trash2, Upload, Wifi, WifiOff } from "lucide-react";
+import { ArrowUpRight, EyeOff, Flag, Loader2, Plus, RefreshCw, Save, Trash2, Upload, Wifi, WifiOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import type { CTFState } from "@/lib/types";
@@ -16,6 +18,12 @@ import { t } from "@/i18n";
 function explain(error: unknown): string {
   return error instanceof Error ? error.message : t("Something went wrong");
 }
+
+// Added to a CTF task's goal when stealth mode is on. It is guidance for the
+// agents, not an enforced guarantee: the platform does not block noisy tools.
+const STEALTH_DIRECTIVE = t(
+  "Stealth mode is ON for this engagement. Keep the smallest possible footprint on the target: prefer quiet, low-rate techniques over loud or aggressive scans, avoid writing files or planting artifacts on the target, reuse existing access rather than creating noisy new accounts or sessions, and remove anything you do leave behind before you finish. Treat staying undetected and leaving no traces as part of the objective.",
+);
 
 export default function CTFPage() {
   const router = useRouter();
@@ -111,6 +119,15 @@ export default function CTFPage() {
     }
   };
 
+  const toggleStealth = async (on: boolean) => {
+    try {
+      updateState(await api.ctfSetStealth(on));
+      toast.success(on ? t("Stealth mode on") : t("Stealth mode off"));
+    } catch (error) {
+      toast.error(explain(error));
+    }
+  };
+
   const startTask = async () => {
     const scope = target.trim();
     if (!scope) return;
@@ -136,6 +153,7 @@ export default function CTFPage() {
           `The approved scope is limited to ${scope}; do not scan, access, or attack other hosts.`,
           "Enumerate the in-scope target, identify and exploit the challenge's intended vulnerabilities, and retrieve its flags.",
           "Use the connected lab VPN for network access. Record evidence, credentials, and each flag found in the task notes.",
+          saved.stealth ? STEALTH_DIRECTIVE : "",
           labNotes.trim() ? `Operator notes: ${labNotes.trim()}` : "",
         ].filter(Boolean).join("\n\n"),
         seedFirstIntent: true,
@@ -240,6 +258,17 @@ export default function CTFPage() {
             <Input value={labName} onChange={(event) => setLabName(event.target.value)} placeholder={t("Lab name (e.g. HTB Autopilot)")} maxLength={120} />
             <Input value={target} onChange={(event) => setTarget(event.target.value)} placeholder={t("Target IP, CIDR, or fully qualified hostname")} maxLength={255} />
             <Textarea value={labNotes} onChange={(event) => setLabNotes(event.target.value)} placeholder={t("Optional operator notes")} maxLength={4096} />
+            <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="ctf-stealth" className="flex items-center gap-2 font-medium text-sm">
+                  <EyeOff className="size-4" /> {t("Stealth mode")}
+                </Label>
+                <p className="text-muted-foreground text-xs">
+                  {t("Ask the agents to keep a low profile and leave no traces. Added to new CTF tasks as guidance; it is not enforced.")}
+                </p>
+              </div>
+              <Switch id="ctf-stealth" checked={state?.stealth ?? false} onCheckedChange={(on) => void toggleStealth(on)} />
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => void saveLab()} disabled={busy !== ""}>
                 {busy === "lab" ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Save className="mr-2 size-4" />}{t("Save lab")}
