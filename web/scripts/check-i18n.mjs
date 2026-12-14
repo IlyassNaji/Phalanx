@@ -1,12 +1,13 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // English source text is the key. Check every shipped dictionary, including
 // dynamic entries, while retaining the existing literal-call coverage check.
+// English-only ships no locales/ directory, which is valid (no dictionary to check).
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const localeDir = join(root, "src/i18n/locales");
-const dictionaries = readdirSync(localeDir)
+const dictionaries = (existsSync(localeDir) ? readdirSync(localeDir) : [])
   .filter((name) => name.endsWith(".json"))
   .sort()
   .map((name) => [name, JSON.parse(readFileSync(join(localeDir, name), "utf8"))]);
@@ -39,7 +40,11 @@ function placeholders(s) {
 
 const allKeys = new Set(dictionaries.flatMap(([, dict]) => Object.keys(dict)));
 const errors = [];
-if (!dictionaries.length) errors.push("No locale dictionaries found");
+if (!dictionaries.length) {
+  // English-only: the English source text is used verbatim, so there is no
+  // translation dictionary to check. Report the literal-call count and exit clean.
+  console.log(`i18n: English-only, ${calls.size} literal keys, no translation dictionaries to check`);
+}
 for (const [name, dict] of dictionaries) {
   for (const key of new Set([...allKeys, ...calls.keys()])) {
     if (!Object.prototype.hasOwnProperty.call(dict, key)) {

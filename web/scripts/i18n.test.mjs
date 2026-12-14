@@ -37,55 +37,40 @@ function load({ saved = null, languages = ["en-US"], language = "en-US", blocked
   return { api: context.exports, document: context.document, writes, reloads: () => reloads };
 }
 
-test("static export remains English and unknown keys fall back safely", () => {
-  const { api } = load({ server: true });
+test("app is English-only: source text is used verbatim and unknown keys fall back", () => {
+  const { api, document } = load({ server: true });
   assert.equal(api.locale, "en");
   assert.equal(api.intlLocale, "en-US");
+  assert.equal(api.t("Language"), "Language");
   assert.equal(api.t("Unknown {value}", { value: 3 }), "Unknown 3");
+  // Server render (no document) does not throw; browser render sets lang="en".
+  assert.equal(load().document.documentElement.lang, "en");
+  assert.equal(document, undefined);
 });
 
-test("saved Chinese preference wins and sets the document and Intl locale", () => {
-  const { api, document } = load({ saved: "zh-CN", languages: ["tr-TR"] });
-  assert.equal(api.locale, "zh-CN");
-  assert.equal(api.intlLocale, "zh-CN");
-  assert.equal(document.documentElement.lang, "zh-CN");
-  assert.equal(api.t("Language"), "语言");
-  assert.equal(api.t("{count} tasks", { count: 3 }), "3 个任务");
-  assert.equal(api.t("Task #{id}"), "任务 #{id}");
+test("placeholders substitute, missing vars stay literal, prototype keys are safe", () => {
+  const { api } = load();
+  assert.equal(api.t("{count} tasks", { count: 3 }), "3 tasks");
+  assert.equal(api.t("Task #{id}"), "Task #{id}");
+  assert.equal(api.t("{count} tasks", Object.create({ count: 3 })), "{count} tasks");
   assert.equal(api.t("constructor"), "constructor");
   assert.equal(api.t("toString"), "toString");
   assert.equal(api.t("__proto__"), "__proto__");
-  assert.equal(api.t("{count} tasks", Object.create({ count: 3 })), "{count} 个任务");
 });
 
-test("Chinese browser tags, fallback languages, invalid preferences and blocked storage", () => {
-  for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans-CN", "ZH-cn"]) {
-    assert.equal(load({ languages: [tag] }).api.locale, "zh-CN");
-  }
-  assert.equal(load({ saved: "invalid", languages: ["fr-FR", "zh-CN"] }).api.locale, "zh-CN");
-  assert.equal(load({ blocked: true, languages: ["zh-CN"] }).api.locale, "zh-CN");
-  assert.equal(load({ languages: null, language: "zh-CN" }).api.locale, "zh-CN");
-  assert.equal(load({ languages: [], language: "zh-CN" }).api.locale, "en");
-  assert.equal(load({ languages: ["fr-FR"] }).api.locale, "en");
+test("locale stays English regardless of saved or browser preference", () => {
+  assert.equal(load({ saved: "zh-CN", languages: ["zh-CN"] }).api.locale, "en");
+  assert.equal(load({ saved: "invalid", languages: ["fr-FR"] }).api.locale, "en");
+  assert.equal(load({ blocked: true, languages: ["fr-FR"] }).api.locale, "en");
+  assert.equal(load({ languages: null, language: "fr-FR" }).api.locale, "en");
 });
 
-test("existing English preference and formatting are preserved", () => {
-  const english = load({ saved: "en", languages: ["zh-CN"] }).api;
-  assert.equal(english.locale, "en");
-  assert.equal(english.intlLocale, "en-US");
-  assert.equal(english.t("Language"), "Language");
-  // An unsupported browser language falls back to the default (English).
-  assert.equal(load({ languages: ["tr-TR"] }).api.locale, "en");
-});
-
-test("switching persists the existing storage key and reloads once", () => {
+test("only English is offered and setLocale is a no-op", () => {
   const state = load();
+  assert.equal(state.api.LOCALES.length, 1);
+  assert.equal(state.api.LOCALES[0].code, "en");
+  assert.equal(state.api.LOCALES[0].label, "English");
   state.api.setLocale("en");
+  assert.deepEqual(state.writes, []);
   assert.equal(state.reloads(), 0);
-  state.api.setLocale("zh-CN");
-  assert.deepEqual(state.writes, [["phalanx.locale", "zh-CN"]]);
-  assert.equal(state.reloads(), 1);
-  const blocked = load({ blocked: true });
-  assert.doesNotThrow(() => blocked.api.setLocale("zh-CN"));
-  assert.equal(blocked.reloads(), 1);
 });

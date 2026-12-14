@@ -111,23 +111,25 @@ export function LayoutControls() {
             <p className="text-muted-foreground text-xs">{t("Customize your dashboard layout preferences.")}</p>
           </div>
           <div className="space-y-3 **:data-[slot=toggle-group]:w-full **:data-[slot=toggle-group-item]:flex-1 **:data-[slot=toggle-group-item]:text-xs">
-            <div className="space-y-1">
-              <Label className="font-medium text-xs">{t("Language")}</Label>
-              <ToggleGroup
-                size="sm"
-                spacing={0}
-                variant="outline"
-                type="single"
-                value={locale}
-                onValueChange={(v: string) => v && setLocale(v as Locale)}
-              >
-                {LOCALES.map((l) => (
-                  <ToggleGroupItem key={l.code} value={l.code} aria-label={l.label}>
-                    {l.label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
+            {LOCALES.length > 1 && (
+              <div className="space-y-1">
+                <Label className="font-medium text-xs">{t("Language")}</Label>
+                <ToggleGroup
+                  size="sm"
+                  spacing={0}
+                  variant="outline"
+                  type="single"
+                  value={locale}
+                  onValueChange={(v: string) => v && setLocale(v as Locale)}
+                >
+                  {LOCALES.map((l) => (
+                    <ToggleGroupItem key={l.code} value={l.code} aria-label={l.label}>
+                      {l.label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+            )}
 
             <div className="space-y-1">
               <Label className="font-medium text-xs">{t("Theme Preset")}</Label>

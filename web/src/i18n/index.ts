@@ -1,63 +1,30 @@
-// UI translation layer.
+// UI text layer.
 //
-// The English source text is the key: t("System logs") looks the string up in the active
-// locale's dictionary and falls back to the key itself, so a missing entry shows English
-// instead of breaking. Placeholders use {name}: t("{count} lines", { count: 3 }).
+// The English source text is the key: t("System logs") returns the string as written,
+// substituting {name} placeholders (t("{count} lines", { count: 3 })). The app ships
+// English only; this thin layer stays so t() is usable anywhere (components, module
+// constants, toasts, non-React helpers) and so locales can be re-added later without
+// touching call sites.
 //
-// The locale is read once when this module loads and never changes while a page is open;
-// setLocale() stores the choice and reloads. That keeps t() usable anywhere (components,
-// module constants, toasts, non-React helpers) without hooks or re-render plumbing.
-//
-// To translate the UI into another language, add locales/<code>.json and register it below.
+// To translate the UI into another language, add locales/<code>.json and register it
+// in Locale, LOCALES, DICTIONARIES and INTL_LOCALES below, then restore the saved-
+// preference detection and reload in setLocale.
 
-import zhCN from "./locales/zh-CN.json";
+export type Locale = "en";
 
-export type Locale = "en" | "zh-CN";
-
-// Used when nothing is saved and the browser language is not one of LOCALES,
-// and for the static prerender, which has no browser.
 export const DEFAULT_LOCALE: Locale = "en";
 
-export const LOCALES: { code: Locale; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "zh-CN", label: "简体中文" },
-];
-
-const STORAGE_KEY = "phalanx.locale";
+export const LOCALES: { code: Locale; label: string }[] = [{ code: "en", label: "English" }];
 
 const DICTIONARIES: Record<Locale, Record<string, string>> = {
   en: {},
-  "zh-CN": zhCN as Record<string, string>,
 };
 
 const INTL_LOCALES: Record<Locale, string> = {
   en: "en-US",
-  "zh-CN": "zh-CN",
 };
 
-function detectLocale(): Locale {
-  // Prerendering (static export) has no window: it renders the default locale.
-  if (typeof window === "undefined") return DEFAULT_LOCALE;
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    const match = LOCALES.find((l) => l.code === saved);
-    if (match) return match.code;
-  } catch {
-    /* storage blocked: fall through to the browser language */
-  }
-  for (const lang of window.navigator.languages ?? [window.navigator.language]) {
-    const tag = lang?.toLowerCase();
-    const base = tag?.split("-")[0];
-    // Prefer a full BCP 47 match, then the available locale for that language.
-    const match =
-      LOCALES.find((l) => l.code.toLowerCase() === tag) ??
-      LOCALES.find((l) => l.code.toLowerCase().split("-")[0] === base);
-    if (match) return match.code;
-  }
-  return DEFAULT_LOCALE;
-}
-
-export const locale: Locale = detectLocale();
+export const locale: Locale = DEFAULT_LOCALE;
 
 if (typeof document !== "undefined") document.documentElement.lang = locale;
 
@@ -77,11 +44,7 @@ export function t(key: string, vars?: TVars): string {
 }
 
 export function setLocale(next: Locale) {
+  // English-only: the sole locale is always the current one, so this is a no-op.
+  // Re-adding a locale restores the saved-preference storage and page reload here.
   if (next === locale) return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    /* storage blocked: fall back to browser-language detection on reload */
-  }
-  window.location.reload();
 }
