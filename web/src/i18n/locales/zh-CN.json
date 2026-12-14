@@ -2705,5 +2705,16 @@
   "Hashes": "哈希",
   "Masked (HMAC)": "已脱敏 (HMAC)",
   "Resulting request": "结果请求",
-  "Resulting response": "结果响应"
+  "Resulting response": "结果响应",
+  "Proposed skills": "提议的技能",
+  "Agents propose these from their own work. Nothing is used until you approve it. Skills are shared by all tasks, so check for client data.": "由代理根据自身工作提出。在你批准之前不会被使用。技能由所有任务共享，请检查是否包含客户数据。",
+  "No proposed skills to review": "没有待审核的技能提议",
+  "Skill added: {name}": "已添加技能：{name}",
+  "Proposal rejected": "已拒绝提议",
+  "the finding was deleted": "该漏洞已被删除",
+  "Confirm the finding first: a skill needs a confirmed finding behind it.": "请先确认漏洞：技能必须有已确认的漏洞作为依据。",
+  "Visible to": "可见对象",
+  "Reason for rejecting (optional)": "拒绝原因（可选）",
+  "Reject": "拒绝",
+  "Approve": "批准"
 }

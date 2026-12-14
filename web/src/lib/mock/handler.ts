@@ -2466,6 +2466,7 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
 
   // ── skills ──
   if (path === "/skills" && m === "GET") return { skills: D.skills };
+  if (path === "/skill-drafts") return { drafts: D.skillDrafts };
   if (path === "/skills/missing") return { missing: D.missingSkills };
   if (seg[0] === "skills" && seg[2] === "usage") return { calls: D.skillCalls };
   if (path === "/skills" && m === "POST") return { name: String(b.name ?? "new-skill") };

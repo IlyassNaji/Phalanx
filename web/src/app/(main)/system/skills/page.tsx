@@ -44,6 +44,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { intlLocale, t } from "@/i18n";
+import { SkillDrafts } from "./_components/skill-drafts";
 import type { Agent, SkillItem, MCPServer, SkillCall, MissingSkill } from "@/lib/types";
 
 function fmtTime(ts?: string) {
@@ -720,11 +721,13 @@ export default function SkillsPage() {
           <h1 className="text-sm font-semibold leading-tight">{t("Skill")}</h1>
           <p className="text-muted-foreground text-xs">{t("Skill library · agentskills.io spec · visibility granted per agent")}</p>
         </div>
+        <div className="ml-auto flex items-center gap-2">
+        <SkillDrafts agents={agents} onApproved={load} />
         {/* Gap list: skills agents invoke by name but missing from the library — direct evidence of what to add. */}
         {missing.length > 0 && (
           <Popover>
             <PopoverTrigger asChild>
-              <Button size="sm" variant="outline" className="ml-auto">
+              <Button size="sm" variant="outline">
                 <AlertTriangleIcon className="size-3.5 text-amber-500" />
                 {t("{count} missed calls", { count: missing.length })}
               </Button>
@@ -745,6 +748,7 @@ export default function SkillsPage() {
             </PopoverContent>
           </Popover>
         )}
+        </div>
       </div>
       <div className="flex flex-1 overflow-hidden">
         {/* ── left file tree ── */}

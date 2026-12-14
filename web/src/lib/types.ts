@@ -1404,6 +1404,18 @@ export interface MissingSkill {
   last_used?: string;
 }
 
+// SkillDraft is a skill an agent proposed, waiting for the operator's decision.
+export interface SkillDraft {
+  id: number;
+  name: string;
+  description: string;
+  instructions: string;
+  finding_id: number; // 0 = the finding was deleted
+  finding_name: string;
+  finding_status: string;
+  can_approve: boolean; // true once the finding is confirmed
+}
+
 // ---- Tools (built-in tool catalog) ----
 // key + handler live in Go; only these fields are page-editable. system tools lock
 // the key and the parameter *structure* (name/type/required) — the per-param

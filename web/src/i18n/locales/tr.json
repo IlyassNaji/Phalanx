@@ -2705,5 +2705,16 @@
   "Hashes": "Özetler",
   "Masked (HMAC)": "Maskeli (HMAC)",
   "Resulting request": "Ortaya çıkan istek",
-  "Resulting response": "Ortaya çıkan yanıt"
+  "Resulting response": "Ortaya çıkan yanıt",
+  "Proposed skills": "Önerilen beceriler",
+  "Agents propose these from their own work. Nothing is used until you approve it. Skills are shared by all tasks, so check for client data.": "Ajanlar bunları kendi çalışmalarından önerir. Siz onaylayana kadar hiçbiri kullanılmaz. Beceriler tüm görevlerde ortaktır; müşteri verisi içerip içermediğini kontrol edin.",
+  "No proposed skills to review": "İncelenecek önerilen beceri yok",
+  "Skill added: {name}": "Beceri eklendi: {name}",
+  "Proposal rejected": "Öneri reddedildi",
+  "the finding was deleted": "bulgu silinmiş",
+  "Confirm the finding first: a skill needs a confirmed finding behind it.": "Önce bulguyu onaylayın: bir beceri, onaylanmış bir bulguya dayanmalıdır.",
+  "Visible to": "Görebilenler",
+  "Reason for rejecting (optional)": "Reddetme nedeni (isteğe bağlı)",
+  "Reject": "Reddet",
+  "Approve": "Onayla"
 }

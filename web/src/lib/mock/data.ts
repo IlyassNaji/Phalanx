@@ -26,6 +26,7 @@ import type {
   MCPServer,
   MCPTool,
   MissingSkill,
+  SkillDraft,
   PromptVar,
   PromptVersion,
   SessionTokenUsage,
@@ -3252,6 +3253,19 @@ export const skillCalls: SkillCall[] = [
   { ts: "2026-11-14T09:12:00Z", agent_key: "worker", task_id: 42, session_id: "", args_len: 128 },
   { ts: "2026-11-14T08:03:00Z", agent_key: "planner", task_id: 42, session_id: "", args_len: 0 },
   { ts: "2026-11-13T17:55:00Z", agent_key: "worker", task_id: 37, session_id: "", args_len: 64 },
+];
+
+export const skillDrafts: SkillDraft[] = [
+  {
+    id: 1,
+    name: "webhook-ssrf-check",
+    description: "Check webhook URL fields for SSRF when direct internal addresses are filtered.",
+    instructions: "## When to use\n\nThe app fetches a URL you supply.\n\n1. Confirm an outbound request\n2. Test a redirect to an internal address\n3. Compare response timing",
+    finding_id: 1,
+    finding_name: "Webhook SSRF",
+    finding_status: "confirmed",
+    can_approve: true,
+  },
 ];
 
 export const missingSkills: MissingSkill[] = [

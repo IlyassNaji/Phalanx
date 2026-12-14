@@ -82,6 +82,7 @@ import type {
   Settings,
   Severity,
   SkillCall,
+  SkillDraft,
   SkillItem,
   SSProject,
   SSTask,
@@ -1395,6 +1396,11 @@ export const api = {
     get<{ agents: string[] }>(`/visibility/${kind}/${id}`).then((r) => arr(r.agents)),
   toggleVisibility: (agentId: string, kind: string, resourceId: number, visible: boolean) =>
     post<{ ok: boolean }>("/visibility/toggle", { agent_id: agentId, kind, resource_id: resourceId, visible }),
+
+  skillDrafts: () => get<{ drafts: SkillDraft[] }>("/skill-drafts").then((r) => arr(r.drafts)),
+  approveSkillDraft: (id: number, agentIds: string[]) =>
+    post<{ name: string }>(`/skill-drafts/${id}/approve`, { agent_ids: agentIds }),
+  rejectSkillDraft: (id: number, note: string) => post<{ ok: boolean }>(`/skill-drafts/${id}/reject`, { note }),
 
   // ---- visibility (Skill, by name) ----
   skillVisibility: (name: string) => get<{ agents: string[] }>(`/visibility/skill/${name}`).then((r) => arr(r.agents)),
