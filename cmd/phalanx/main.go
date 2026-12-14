@@ -1,4 +1,4 @@
-// Command artex runs the PHALANX backend: the dual PostgreSQL graph stores,
+// Command phalanx runs the PHALANX backend: the dual PostgreSQL graph stores,
 // the event-driven exploration engine, and the JSON HTTP API consumed by the
 // shadcn/ui frontend.
 package main
@@ -17,10 +17,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/config"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/server"
+	"github.com/IlyassNaji/phalanx/agent"
+	"github.com/IlyassNaji/phalanx/config"
+	"github.com/IlyassNaji/phalanx/egress"
+	"github.com/IlyassNaji/phalanx/server"
 )
 
 // configSnapshot is the single startup log line describing the effective
@@ -59,11 +59,11 @@ func logConfigSnapshot(s configSnapshot) {
 var version = "dev"
 
 const banner = `
-    _    ____ _____ _______  __
-   / \  |  _ \_   _| ____\ \/ /
-  / _ \ | |_) || | |  _|  \  /
- / ___ \|  _ < | | | |___ /  \
-/_/   \_\_| \_\|_| |_____/_/\_\
+ ____  _   _    _    _        _    _   _ __  __
+|  _ \| | | |  / \  | |      / \  | \ | |\ \/ /
+| |_) | |_| | / _ \ | |     / _ \ |  \| | \  /
+|  __/|  _  |/ ___ \| |___ / ___ \| |\  | /  \
+|_|   |_| |_/_/   \_\_____/_/   \_\_| \_|/_/\_\
 `
 
 // printBanner writes the startup banner + version/runtime info to stdout.
@@ -139,9 +139,9 @@ func run() int {
 	// JWT signing key directory (also holds secret.key, see server.NewManager).
 	keyDir := config.KeyDir()
 	// Proxies whose X-Forwarded-For the login rate limit reads; empty trusts none.
-	trusted, err := server.ParseTrustedProxies(os.Getenv("ARTEX_TRUSTED_PROXIES"))
+	trusted, err := server.ParseTrustedProxies(os.Getenv("PHALANX_TRUSTED_PROXIES"))
 	if err != nil {
-		log.Printf("[config] ARTEX_TRUSTED_PROXIES: %v", err)
+		log.Printf("[config] PHALANX_TRUSTED_PROXIES: %v", err)
 		return 1
 	}
 	trustedAddrs := make([]string, 0, len(trusted))
