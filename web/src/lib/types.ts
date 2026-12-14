@@ -73,6 +73,19 @@ export interface CTFState {
   vpn_ready: boolean;
 }
 
+// A retrospective note an agent wrote about a task: what blocked the mission, a
+// tool it needed but lacked, or an improvement idea. Written via record_debrief.
+export type DebriefKind = "blocker" | "tool_gap" | "improvement" | "note";
+
+export interface TaskDebrief {
+  id: number;
+  task_id: number;
+  intent_id: number; // 0 = not a worker intent (planner / main agent)
+  kind: DebriefKind;
+  body: string;
+  created_at: string;
+}
+
 export interface MailboxConfig {
   configured: boolean;
   host: string;

@@ -101,6 +101,7 @@ import type {
   TaskCategory,
   CTFState,
   TaskConstraint,
+  TaskDebrief,
   TaskGoal,
   TaskLLMResolutions,
   TaskNode,
@@ -315,6 +316,8 @@ export const api = {
   tasks: () =>
     get<{ tasks: Task[]; active: string }>("/tasks").then((r) => ({ tasks: arr(r.tasks), active: r.active ?? "" })),
   task: (id: string) => get<Task>(`/tasks/${encodeURIComponent(id)}`),
+  taskDebrief: (id: string) => get<TaskDebrief[]>(`/tasks/${encodeURIComponent(id)}/debrief`).then((r) => arr(r)),
+  deleteTaskDebrief: (entryId: number) => del<{ ok: boolean }>(`/tasks/debrief/${entryId}`),
   createTask: (input: {
     name?: string;
     categoryId?: number;
