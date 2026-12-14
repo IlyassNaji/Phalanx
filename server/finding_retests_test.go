@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/IlyassNaji/phalanx/agent"
+	"github.com/IlyassNaji/phalanx/db"
+	"github.com/IlyassNaji/phalanx/intercept"
 )
 
 type retestProvider struct {

@@ -8,18 +8,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/IlyassNaji/phalanx/agent"
+	"github.com/IlyassNaji/phalanx/db"
+	"github.com/IlyassNaji/phalanx/intercept"
 )
 
 // Opt-in model regression: sends synthetic review inputs only, never executes
 // their commands. Credentials must be supplied outside the checkout.
 func TestLiveContextReview(t *testing.T) {
-	path := os.Getenv("ARTEX_REVIEW_LIVE_CONFIG")
+	path := os.Getenv("PHALANX_REVIEW_LIVE_CONFIG")
 	if path == "" {
-		t.Skip("set ARTEX_REVIEW_LIVE_CONFIG to an external private model config")
+		t.Skip("set PHALANX_REVIEW_LIVE_CONFIG to an external private model config")
 	}
 	var cfg struct {
 		Judge struct {
