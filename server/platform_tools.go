@@ -22,6 +22,7 @@ func (s *Server) platformTools() []actool.CoreTool {
 		s.toolAskOperator(),
 		s.toolCreateSkill(),
 		s.toolUpdateSkillFile(),
+		s.toolProposeSkill(),
 		s.toolCreateCustomTool(),
 		s.toolUpdateCustomTool(),
 		s.toolCreateMCP(),
@@ -36,6 +37,19 @@ var platformToolKeys = []string{
 	"create_custom_tool", "update_custom_tool",
 	"create_mcp", "update_mcp",
 	"delete_assets_by_host",
+}
+
+// platformToolBindings returns the agents a platform tool is bound to by default.
+func platformToolBindings(name string) json.RawMessage {
+	switch name {
+	case "mcp_status":
+		// health visibility is for the executors too, not just the platform agent
+		return json.RawMessage(`["auto","worker","pentest"]`)
+	case "ask_operator", "propose_skill":
+		// operator input requests and skills learned from testing come from the executors
+		return json.RawMessage(`["worker","pentest"]`)
+	}
+	return json.RawMessage(`["auto"]`)
 }
 
 // ---- assets ----

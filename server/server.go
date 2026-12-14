@@ -1011,6 +1011,9 @@ func (s *Server) Handler() http.Handler {
 	// Skill CRUD (filesystem)
 	mux.HandleFunc("GET /api/skills", s.fsListSkills)
 	mux.HandleFunc("POST /api/skills", s.fsCreateSkill)
+	mux.HandleFunc("GET /api/skill-drafts", s.listSkillDrafts) // proposed by agents, waiting for the operator
+	mux.HandleFunc("POST /api/skill-drafts/{id}/approve", s.approveSkillDraft)
+	mux.HandleFunc("POST /api/skill-drafts/{id}/reject", s.rejectSkillDraft)
 	mux.HandleFunc("POST /api/skills/upload", s.fsUploadSkill)
 	mux.HandleFunc("DELETE /api/skills/{name}", s.fsDeleteSkill)
 	mux.HandleFunc("GET /api/skills/missing", s.fsMissingSkills)   // names of skills that were invoked but do not exist
