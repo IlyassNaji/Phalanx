@@ -770,6 +770,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/ctf/connect", s.ctfConnect)
 	mux.HandleFunc("POST /api/ctf/disconnect", s.ctfDisconnect)
 	mux.HandleFunc("PUT /api/ctf/lab", s.ctfUpdateLab)
+	mux.HandleFunc("POST /api/ctf/stealth", s.ctfSetStealth)
 	mux.HandleFunc("POST /api/ctf/flags", s.ctfAddFlag)
 	mux.HandleFunc("DELETE /api/ctf/flags/{id}", s.ctfDeleteFlag)
 	mux.HandleFunc("GET /api/mailbox/config", s.mailboxConfigGet)

@@ -48,6 +48,7 @@ type CTFState struct {
 	Notes         string     `json:"notes,omitempty"`
 	Flags         []CTFFlag  `json:"flags"`
 	VPNReady      bool       `json:"vpn_ready"`
+	Stealth       bool       `json:"stealth"` // when set, new CTF tasks carry the stealth directive
 }
 
 type CTFManager struct {
@@ -339,6 +340,20 @@ func (m *CTFManager) disconnect() CTFState {
 		_ = cmd.Process.Signal(os.Interrupt)
 	}
 	return state
+}
+
+// setStealth toggles stealth mode. It is a persisted preference, not an action:
+// it changes nothing on its own, but while on, the CTF task created from this page
+// carries a stealth directive that asks the agents to keep a low profile and leave
+// no traces. It does not enforce anything at the tool layer.
+func (m *CTFManager) setStealth(on bool) (CTFState, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.state.Stealth = on
+	if err := m.saveLocked(); err != nil {
+		return CTFState{}, err
+	}
+	return m.snapshotLocked(), nil
 }
 
 func (m *CTFManager) updateLab(name, target, notes string) (CTFState, error) {
@@ -659,6 +674,24 @@ func (s *Server) ctfUpdateLab(w http.ResponseWriter, r *http.Request) {
 	state, err := s.ctf.updateLab(req.Name, req.Target, req.Notes)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, state)
+}
+
+type ctfStealthRequest struct {
+	Stealth bool `json:"stealth"`
+}
+
+func (s *Server) ctfSetStealth(w http.ResponseWriter, r *http.Request) {
+	var req ctfStealthRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	state, err := s.ctf.setStealth(req.Stealth)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, state)
