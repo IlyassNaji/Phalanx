@@ -6,17 +6,16 @@
 
 **Autonomous penetration testing that keeps its receipts.**
 
-(upstream: [Autumn-27/ARTEX](https://github.com/Autumn-27), AGPL-3.0)
+Maintained by [IlyassNaji](https://github.com/IlyassNaji) · [AGPL-3.0](LICENSE)
 
 Self-hosted multi-agent offensive security. A planner explores, workers run real tools,
 and every finding stays bound to the assets and HTTP traffic that prove it.
 
-[![Release](https://img.shields.io/github/v/release/BaaRai/ARTEX?label=release&color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![License](https://img.shields.io/github/license/BaaRai/ARTEX?color=6b34db)](LICENSE)
-[![CI](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/BaaRai/ARTEX?color=6b34db)](go.mod)
+[![Release](https://img.shields.io/github/v/release/IlyassNaji/Phalanx?label=release&color=6b34db)](https://github.com/IlyassNaji/Phalanx/releases)
+[![CI](https://github.com/IlyassNaji/Phalanx/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/IlyassNaji/Phalanx/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/IlyassNaji/Phalanx?color=6b34db)](go.mod)
 
-[Quick start](#quick-start) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Install](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
+[Quick start](#quick-start) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Install](#installation) · [Configuration](#configuration)
 
 </div>
 
@@ -44,7 +43,7 @@ justify it, and every autonomous action passes through scope rules, approval gat
 ## Quick start
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git phalanx
+git clone https://github.com/IlyassNaji/Phalanx.git phalanx
 cd phalanx
 cp .env.example .env            # set POSTGRES_PASSWORD (and optionally an LLM key)
 docker compose up -d --build    # builds from this checkout, starts PostgreSQL
@@ -54,7 +53,7 @@ Open **http://localhost:8787**. On the first visit `/setup` asks for the one-tim
 printed at startup:
 
 ```bash
-docker compose logs artex | grep "Setup token"
+docker compose logs phalanx | grep "Setup token"
 ```
 
 ### IMAP mailbox
@@ -65,7 +64,7 @@ to read recent verification messages. PHALANX uses a read-only `INBOX` selection
 does not send mail, mark messages as read, or open links. The password is encrypted
 with the existing instance secret key and is never returned by the API. The mail
 provider must support password-based IMAP over TLS; OAuth-only mailboxes are not
-supported. When running in Docker, the IMAP host must be reachable from the `artex`
+supported. When running in Docker, the IMAP host must be reachable from the `phalanx`
 container.
 
 > There is no prebuilt Docker image to pull: the image is always built from your checkout.
@@ -285,19 +284,19 @@ worker remains confined to the intent it claimed.
 - **Scope and target gate**: scope rows define the coverage denominator; assets outside the
   declared scope are not explored. The target gate (off by default, API-only) can refuse
   destinations that were not approved.
-- **Budgets**: `ARTEX_TASK_BUDGET_TOKENS` / `ARTEX_TASK_BUDGET_TURNS` cap a whole task (planner and
-  workers); `ARTEX_INTENT_BUDGET_TOKENS` / `ARTEX_INTENT_BUDGET_TURNS` cap one worker run. Near the
+- **Budgets**: `PHALANX_TASK_BUDGET_TOKENS` / `PHALANX_TASK_BUDGET_TURNS` cap a whole task (planner and
+  workers); `PHALANX_INTENT_BUDGET_TOKENS` / `PHALANX_INTENT_BUDGET_TURNS` cap one worker run. Near the
   limit the task enters a forced wrap-up; a worker is not started when the remaining budget cannot
   cover it. Spend already in `llm_usage` is restored after a restart. A task that is already inside
   the wrap-up reserve only has that reserve left, so the revived run wraps up instead of starting
   another worker. The per-worker cost estimate starts again from the defaults (50,000 tokens and
   10 turns) until a worker finishes in this process.
-- **Noise governor**: `ARTEX_NOISE_PROFILE=quiet|balanced|aggressive` paces requests PHALANX sends to
+- **Noise governor**: `PHALANX_NOISE_PROFILE=quiet|balanced|aggressive` paces requests PHALANX sends to
   targets (per-host rate, burst, in-flight limit, jitter, backoff on 429/503, short GET caching).
   With a profile set, agents also receive low-and-slow flags for the installed scanners.
 - **Untrusted-output boundary (on by default)**: tool results are framed between nonce-tagged
   markers so the model treats them as data, not instructions. Disable with
-  `ARTEX_UNTRUSTED_BOUNDARY=0`.
+  `PHALANX_UNTRUSTED_BOUNDARY=0`.
 
 ### Assets and coverage
 
@@ -344,7 +343,7 @@ worker remains confined to the intent it claimed.
 ### Option 1: one-click install script (recommended)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git phalanx
+git clone https://github.com/IlyassNaji/Phalanx.git phalanx
 cd phalanx
 ./install.sh
 ```
@@ -354,16 +353,16 @@ The script detects or installs Docker, then offers **① all-Docker** (writes `.
 embedded binary, starts it).
 
 Open **http://localhost:8787**; `/setup` asks for the one-time setup token printed at startup
-(`docker compose logs artex | grep "Setup token"`).
+(`docker compose logs phalanx | grep "Setup token"`).
 
 The UI listens on `127.0.0.1` by default. To reach it from another machine (or from Windows when
-PHALANX runs inside WSL), set `ARTEX_BIND_ADDR=0.0.0.0` in `.env` (the setup token still protects the
+PHALANX runs inside WSL), set `PHALANX_BIND_ADDR=0.0.0.0` in `.env` (the setup token still protects the
 first-run claim), or keep loopback and use a reverse proxy or SSH tunnel.
 
 ### Option 2: Docker Compose (manual)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git phalanx
+git clone https://github.com/IlyassNaji/Phalanx.git phalanx
 cd phalanx
 cp .env.example .env            # set POSTGRES_PASSWORD, optionally ANTHROPIC_API_KEY
 docker compose up -d --build
@@ -382,8 +381,8 @@ the approved target IP in its URL, the virtual-host name as the `Host` header, a
 in traffic history. SSH dynamic forwarding (`ssh -D`), `socat`, and `proxychains4` are available for
 explicitly authorized pivots; tunnel traffic may not appear in HTTP capture, so keep the destination
 within the task's approved scope. Per-task token and turn budgets are already available through
-`ARTEX_TASK_BUDGET_TOKENS`, `ARTEX_TASK_BUDGET_TURNS`, `ARTEX_INTENT_BUDGET_TOKENS`, and
-`ARTEX_INTENT_BUDGET_TURNS`.
+`PHALANX_TASK_BUDGET_TOKENS`, `PHALANX_TASK_BUDGET_TURNS`, `PHALANX_INTENT_BUDGET_TOKENS`, and
+`PHALANX_INTENT_BUDGET_TURNS`.
 
 For remote MCP you can choose `http` (Streamable HTTP) or `sse` (legacy SSE) in system settings.
 Legacy SSE servers usually establish the event stream with `GET /sse` and receive JSON-RPC over
@@ -391,27 +390,27 @@ Legacy SSE servers usually establish the event stream with `GET /sse` and receiv
 
 ### Option 3: prebuilt binaries (Releases)
 
-Download the zip for your platform from [Releases](https://github.com/BaaRai/ARTEX/releases). It
-contains `artex`, `start.sh` (`start.bat` on Windows), `skills/` and `config.example.json`:
+Download the zip for your platform from [Releases](https://github.com/IlyassNaji/Phalanx/releases). It
+contains `phalanx`, `start.sh`, `skills/` and `config.example.json`:
 
 ```bash
 cp config.example.json config.json   # fill in the database connection
 ./start.sh                           # → http://localhost:8787
 ```
 
-Start with `start.sh` / `start.bat`, not `./artex`: it is a daemon script that restarts the process
-after a backoff. To keep it in the background: `nohup ./start.sh >artex.log 2>&1 &`.
+Start with `start.sh`, not `./phalanx`: it is a daemon script that restarts the process
+after a backoff. To keep it in the background: `nohup ./start.sh >phalanx.log 2>&1 &`.
 
 #### Verifying a release
 
-Each release attaches `SHA256SUMS` and a CycloneDX SBOM, `artex-<tag>.cdx.json` (Go modules in the
+Each release attaches `SHA256SUMS` and a CycloneDX SBOM, `phalanx-<tag>.cdx.json` (Go modules in the
 linux/amd64 binary, the frontend `package-lock.json`, `go.mod`/`go.sum`), next to the zips. The zips
 also carry a GitHub build provenance attestation. Releases published before this was added have
 neither.
 
 ```bash
 sha256sum -c SHA256SUMS                           # add --ignore-missing if you downloaded only some zips
-gh attestation verify <zip> --repo BaaRai/ARTEX   # built by this repository's release workflow
+gh attestation verify <zip> --repo IlyassNaji/Phalanx   # built by this repository's release workflow
 ```
 
 ### Option 4: build the single binary from source
@@ -419,7 +418,7 @@ gh attestation verify <zip> --repo BaaRai/ARTEX   # built by this repository's r
 ```bash
 cd web && npm ci && npm run build:static && cd ..
 cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
+CGO_ENABLED=0 go build -tags embedui -o phalanx ./cmd/phalanx
 ./start.sh
 ```
 
@@ -432,9 +431,9 @@ amd64/arm64, macOS amd64/arm64 and Windows amd64 by default:
 
 ```bash
 ./build.sh --release
-# output: dist/artex-<version>-*.zip
+# output: dist/phalanx-<version>-*.zip
 
-ARTEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
+PHALANX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 ./build.sh --target linux/amd64 --upx
 ```
 
@@ -446,14 +445,14 @@ runtime supports it.
 
 ## Configuration
 
-**Database** (`config.json`, or the `ARTEX_PG_DSN` environment variable):
+**Database** (`config.json`, or the `PHALANX_PG_DSN` environment variable):
 
 ```json
 {
   "database": {
     "host": "127.0.0.1", "port": 5432,
-    "user": "artex", "password": "yourpass",
-    "dbname": "artex", "sslmode": "disable"
+    "user": "phalanx", "password": "yourpass",
+    "dbname": "phalanx", "sslmode": "disable"
   }
 }
 ```
@@ -461,8 +460,8 @@ runtime supports it.
 **LLM**: `export ANTHROPIC_API_KEY=sk-...` (or `OPENAI_API_KEY`), or configure it in the UI's
 "LLM Configuration" page, which can also add a local Ollama server as a keyless provider (format
 "Ollama", default base URL `http://127.0.0.1:11434/v1`). Optional:
-`ARTEX_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama`), `ARTEX_LLM_MODEL`,
-`ARTEX_LLM_BASE_URL`, `ARTEX_LLM_PROXY`.
+`PHALANX_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama`), `PHALANX_LLM_MODEL`,
+`PHALANX_LLM_BASE_URL`, `PHALANX_LLM_PROXY`.
 
 **Base URL gotcha**: for the Anthropic format, enter the host **without** `/v1` (for example
 `https://api.anthropic.com`); PHALANX appends `/v1/messages`. OpenAI-format providers append
@@ -481,16 +480,16 @@ base URL `https://api.notholy.com/v1` with an API key from its console.
 
 **Untrusted-output boundary (on by default)**: tool results for the worker, planner, chat and main
 agent are framed between nonce-tagged markers so the model treats them as data, not instructions.
-Unset or empty, the boundary is on; set `ARTEX_UNTRUSTED_BOUNDARY=0` (or `false` / `off` / `no`) to
+Unset or empty, the boundary is on; set `PHALANX_UNTRUSTED_BOUNDARY=0` (or `false` / `off` / `no`) to
 disable it. Cost: about 154 bytes per tool result plus one system note.
 
-**Noise profile (off by default)**: `ARTEX_NOISE_PROFILE` paces the requests PHALANX sends to targets
+**Noise profile (off by default)**: `PHALANX_NOISE_PROFILE` paces the requests PHALANX sends to targets
 (WebFetch, HTTP custom tools, the enrich probe). Unset or `off` keeps today's behaviour: no limit,
 no cache. `quiet` = 2 req/s per host (burst 4, 1 in flight), `balanced` = 5 req/s (burst 10, 2 in
 flight), `aggressive` = 20 req/s (burst 40, 4 in flight). A profile adds jitter, backs off on
 429/503 (honours `Retry-After`, bounded retries, GET/HEAD/OPTIONS only), deduplicates identical
 in-flight GETs and caches them briefly (60/30/10 s; never POST/PUT/PATCH/DELETE), and logs a
-per-host noise line each minute. `ARTEX_TARGET_USER_AGENT` sets a User-Agent on target requests
+per-host noise line each minute. `PHALANX_TARGET_USER_AGENT` sets a User-Agent on target requests
 that carry none. With traffic capture on, Bash commands that use the proxy (curl, wget,
 python-requests) are paced too, per host by the same rate and jitter, and counted in the same
 per-host lines. The in-flight caps, retries and cache apply only to PHALANX's own requests. This is
@@ -499,16 +498,16 @@ command that bypasses the proxy (`--noproxy`, a removed proxy variable). With ca
 nothing launched from Bash is paced. The low-and-slow prompt block supplies the rate flags in
 every case.
 The **Target noise** card in System settings sets the profile at runtime (no restart) and shows the
-per-host counters; once saved, that setting takes precedence over `ARTEX_NOISE_PROFILE`.
+per-host counters; once saved, that setting takes precedence over `PHALANX_NOISE_PROFILE`.
 
 **Low-and-slow agent guidance (off by default)**: when a noise profile is set, the planner, worker,
 main agent and chat agents receive a code-owned prompt block with the profile's per-host limits and
 exact rate/delay flags for the installed scanners. It tells them to test one host at a time, back
 off on 429/503 and never raise the rate to meet a deadline.
 
-**Run budgets (off by default)**: `ARTEX_TASK_BUDGET_TOKENS` / `ARTEX_TASK_BUDGET_TURNS` cap a
-task's total spend (planner rounds and workers); `ARTEX_INTENT_BUDGET_TOKENS` /
-`ARTEX_INTENT_BUDGET_TURNS` cap one worker run. Unset or `0` means unlimited. A worker is not
+**Run budgets (off by default)**: `PHALANX_TASK_BUDGET_TOKENS` / `PHALANX_TASK_BUDGET_TURNS` cap a
+task's total spend (planner rounds and workers); `PHALANX_INTENT_BUDGET_TOKENS` /
+`PHALANX_INTENT_BUDGET_TURNS` cap one worker run. Unset or `0` means unlimited. A worker is not
 started when the remaining task budget cannot cover its estimated cost (the average of finished
 workers, else 50,000 tokens and 10 turns). Near the wrap-up reserve (the larger of 5% and 20,000
 tokens, and 2 turns) the task enters a forced wrap-up: the planner writes a summary and final goal
@@ -563,15 +562,15 @@ server {
 **Login rate limit behind a proxy**: login allows 10 attempts per minute per client IP. Behind a
 proxy every request comes from the proxy's address, so without further setup all users share one
 budget and an attacker who fails 10 logins blocks everyone, admin included, for up to 15 minutes.
-Keep the `X-Forwarded-For` line and set `ARTEX_TRUSTED_PROXIES` (comma-separated CIDRs, empty by
+Keep the `X-Forwarded-For` line and set `PHALANX_TRUSTED_PROXIES` (comma-separated CIDRs, empty by
 default) to the address PHALANX sees the proxy connect from:
 
 - **nginx and PHALANX both on the host** (binary, `./start.sh`): the peer is `127.0.0.1`; start PHALANX
-  with `ARTEX_TRUSTED_PROXIES=127.0.0.1/32`.
+  with `PHALANX_TRUSTED_PROXIES=127.0.0.1/32`.
 - **nginx on the host, PHALANX in Docker** (`docker-compose.yml`): the connection reaches the
   container from the Docker bridge gateway (a `172.x` address), not from `127.0.0.1`. Find it with
-  `docker network inspect artex_default --format '{{(index .IPAM.Config 0).Gateway}}'` (the network
-  is `<project directory>_default`), put `ARTEX_TRUSTED_PROXIES=<gateway>/32` in `.env`, then
+  `docker network inspect phalanx_default --format '{{(index .IPAM.Config 0).Gateway}}'` (the network
+  is `<project directory>_default`), put `PHALANX_TRUSTED_PROXIES=<gateway>/32` in `.env`, then
   `docker compose up -d`.
 
 For a peer in that list, PHALANX reads `X-Forwarded-For` from the right and takes the first address
@@ -618,7 +617,7 @@ scripts/backup.sh --keep 7             # db only, keep 7
 Restore into a running stack:
 
 ```bash
-gunzip -c backups/artex-db-<timestamp>.sql.gz | docker compose exec -T postgres \
+gunzip -c backups/phalanx-db-<timestamp>.sql.gz | docker compose exec -T postgres \
   psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 ```
 
@@ -628,7 +627,7 @@ capture-proxy rewrite rules) are
 encrypted in the database with the key in `keys/secret.key` (generated at first start, mode 0600,
 next to `jwt.key`). **A database backup without that key cannot restore those secrets**: back up
 `keys/` with the dump, separately. Deployments without a persistent disk set
-`ARTEX_SECRET_KEY` (32 bytes, base64 or hex, e.g. `openssl rand -base64 32`). PHALANX refuses to start
+`PHALANX_SECRET_KEY` (32 bytes, base64 or hex, e.g. `openssl rand -base64 32`). PHALANX refuses to start
 when the database holds encrypted secrets and no key is available.
 
 Daily cron example (03:20, operator crontab):
@@ -646,10 +645,10 @@ Daily cron example (03:20, operator crontab):
 > in its own transaction. Restarting the new binary is the upgrade. Back up `./data`, `keys/` and
 > the database before upgrading.
 
-**Update banner (opt-in, off by default)**: start PHALANX with `ARTEX_UPDATE_CHECK=1` to ask the
+**Update banner (opt-in, off by default)**: start PHALANX with `PHALANX_UPDATE_CHECK=1` to ask the
 public GitHub releases API for the latest tag, at most once per 24 hours (cached in memory; a
 failed check is not retried within that window). When the release is newer, the web UI shows a
-dismissible strip linking to Releases. The request sends only `User-Agent: artex-update-check`.
+dismissible strip linking to Releases. The request sends only `User-Agent: phalanx-update-check`.
 Unset, PHALANX makes no update request and shows no banner.
 
 #### Upgrading from a clone made before 2026-10-23
@@ -675,9 +674,9 @@ Run this from your existing PHALANX clone directory:
 ./update.sh
 ```
 
-The script optionally `git pull`s, then offers **① Docker update** (`docker compose build artex` →
-`docker compose up -d artex`) or **② local build update** (rebuild the frontend static assets, then
-recompile `./artex`; restart the process for it to take effect).
+The script optionally `git pull`s, then offers **① Docker update** (`docker compose build phalanx` →
+`docker compose up -d phalanx`) or **② local build update** (rebuild the frontend static assets, then
+recompile `./phalanx`; restart the process for it to take effect).
 
 #### Option 2: Docker Compose (manual)
 
@@ -685,18 +684,18 @@ Run these commands from your existing PHALANX clone directory:
 
 ```bash
 git pull
-docker compose build artex
-docker compose up -d artex
+docker compose build phalanx
+docker compose up -d phalanx
 docker image prune -f            # optional
 ```
 
 #### Option 3: prebuilt binaries
 
-Download the new zip, stop the old process, overwrite `artex` and `skills/` (keep `config.json` and
+Download the new zip, stop the old process, overwrite `phalanx` and `skills/` (keep `config.json` and
 `data/`), then restart:
 
 ```bash
-cp -r <extracted dir>/skills ./ && cp <extracted dir>/artex ./
+cp -r <extracted dir>/skills ./ && cp <extracted dir>/phalanx ./
 ./start.sh
 ```
 
@@ -706,7 +705,7 @@ cp -r <extracted dir>/skills ./ && cp <extracted dir>/artex ./
 git pull
 cd web && npm ci && npm run build:static && cd ..
 cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
+CGO_ENABLED=0 go build -tags embedui -o phalanx ./cmd/phalanx
 # restart ./start.sh
 ```
 
@@ -718,7 +717,7 @@ CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
 ./dev.sh    # backend(:8787) + traffic proxy(:8788) + frontend next dev(:5173) → http://localhost:5173
 ```
 
-- Backend: `go run ./cmd/artex` (without `-tags embedui`, the frontend is not embedded)
+- Backend: `go run ./cmd/phalanx` (without `-tags embedui`, the frontend is not embedded)
 - Frontend: `cd web && npm run dev` (`/api` is reverse-proxied to the backend, with hot reload)
 - Tests: `go test ./...`
 - Reproduce all CI checks locally: `./scripts/verify.sh` (add `--full` for `-race` and the static web build)
@@ -797,19 +796,16 @@ backup and key rotation see [docs/OPS.md](docs/OPS.md).
 
 ## Security
 
-Please report vulnerabilities privately through GitHub Security Advisories; see
-[SECURITY.md](SECURITY.md).
-
 Operational security properties:
 
 - **Secrets at rest**: LLM keys/proxies, MCP environment, task credentials, notification config,
   search keys, proxies, custom-tool execution specs, capture-proxy rewrite rules and traffic
   evidence snapshots are encrypted
-  with AES-256-GCM using `keys/secret.key` (or `ARTEX_SECRET_KEY`). PHALANX refuses to start when
+  with AES-256-GCM using `keys/secret.key` (or `PHALANX_SECRET_KEY`). PHALANX refuses to start when
   encrypted data exists and no usable key is available.
 - **First-run claim**: `/setup` requires a one-time token printed at startup; the UI binds to
   `127.0.0.1` by default.
-- **Login protection**: 10 attempts per minute per client IP, with `ARTEX_TRUSTED_PROXIES` for
+- **Login protection**: 10 attempts per minute per client IP, with `PHALANX_TRUSTED_PROXIES` for
   correct client attribution behind a reverse proxy.
 - **Untrusted tool output**: framed as data for every agent by default (prompt-injection boundary).
 - **Release integrity**: SHA-256 sums, CycloneDX SBOM and GitHub build provenance attestations for
@@ -817,11 +813,14 @@ Operational security properties:
 
 ---
 
-## About this fork
+## Credits and changes
 
-The product is branded PHALANX. Existing installs retain the `artex` executable and Docker service, `ARTEX_*` environment variables, and the historical GitHub repository URL for compatibility.
+PHALANX is maintained by [IlyassNaji](https://github.com/IlyassNaji). It is a modified version of an
+open-source project created by [Autumn-27](https://github.com/Autumn-27) and continued by
+[BaaRai](https://github.com/BaaRai) and other contributors, whose authorship is preserved in the git
+history.
 
-PHALANX is the rebranded continuation of ARTEX, originally created by [Autumn-27](https://github.com/Autumn-27). The upstream repository is no longer public, so the link points to the author profile. Changes in this fork are tracked in [CHANGELOG.md](CHANGELOG.md), under the same AGPL-3.0 license.
+Modified by IlyassNaji since December 2026 and distributed under the same license, AGPL-3.0.
 
 ---
 
@@ -836,8 +835,8 @@ PHALANX is the rebranded continuation of ARTEX, originally created by [Autumn-27
 
 ### Open source license
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**; see the
-[LICENSE](LICENSE) file for the full terms.
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**; the full
+terms are in [LICENSE](LICENSE) and at <https://www.gnu.org/licenses/agpl-3.0.html>.
 
 Anyone may use, modify and distribute this project, but **derivative works must also be open-sourced
 under AGPL-3.0**; in particular, **if you modify this project and provide it to users over a
