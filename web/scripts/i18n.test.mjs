@@ -69,15 +69,13 @@ test("Chinese browser tags, fallback languages, invalid preferences and blocked 
   assert.equal(load({ languages: ["fr-FR"] }).api.locale, "en");
 });
 
-test("existing English and Turkish preferences and formatting are preserved", () => {
+test("existing English preference and formatting are preserved", () => {
   const english = load({ saved: "en", languages: ["zh-CN"] }).api;
-  const turkish = load({ saved: "tr", languages: ["zh-CN"] }).api;
   assert.equal(english.locale, "en");
+  assert.equal(english.intlLocale, "en-US");
   assert.equal(english.t("Language"), "Language");
-  assert.equal(turkish.locale, "tr");
-  assert.equal(turkish.intlLocale, "tr-TR");
-  assert.equal(turkish.t("Language"), "Dil");
-  assert.equal(load({ languages: ["tr-TR"] }).api.locale, "tr");
+  // An unsupported browser language falls back to the default (English).
+  assert.equal(load({ languages: ["tr-TR"] }).api.locale, "en");
 });
 
 test("switching persists the existing storage key and reloads once", () => {
