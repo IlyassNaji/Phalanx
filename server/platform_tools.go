@@ -50,9 +50,9 @@ func platformToolBindings(name string) json.RawMessage {
 		// operator input requests and skills learned from testing come from the executors
 		return json.RawMessage(`["worker","pentest"]`)
 	case "record_debrief":
-		// the retrospective is written by whoever runs the mission: the platform
-		// agent (planner/main) and the executors
-		return json.RawMessage(`["auto","worker","pentest"]`)
+		// the retrospective is authored by the main agent after it reviews what the
+		// workers and other agents did, not self-reported by the executors
+		return json.RawMessage(`["mainagent"]`)
 	}
 	return json.RawMessage(`["auto"]`)
 }

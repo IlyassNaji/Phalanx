@@ -66,7 +66,7 @@ export function DebriefTab({ taskId }: { taskId: string }) {
           </CardTitle>
           <p className="max-w-prose text-muted-foreground text-xs">
             {t(
-              "Notes the agents left while working this task: what blocked them, tools they needed, and what could be better. Written via the record_debrief tool.",
+              "The main agent's retrospective on this task, written after reviewing what the workers and other agents did: what blocked the mission, tools the team needed, and what could be better. Written via the record_debrief tool.",
             )}
           </p>
         </div>

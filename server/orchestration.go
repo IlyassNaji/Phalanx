@@ -550,6 +550,7 @@ func (s *Server) seedOrchestrationTools() {
 	s.seedWorkerReadbackRebind()   // repairs an old migration's wrong removal: re-binds search_all_worker_traces/get_worker_trace/node_detail back onto worker (one-time)
 	s.seedTaskCredentialBindings() // save/list_task_credential onto worker + pentest (one-time, #3)
 	s.healListTaskCredentialsSchema()
+	s.seedDebriefMainAgentRebind() // moves record_debrief from auto/worker/pentest onto mainagent (one-time)
 	s.seedAutoReportFindingBinding()
 	s.unbindGoalMetDefault()
 	s.reseedGoalsPrompt()             // goals prompt gains the "extract operation constraints" step → old DBs append a new default version (one-time)
@@ -1061,6 +1062,30 @@ func (s *Server) seedWorkerReadbackRebind() {
 	}); err != nil {
 		log.Printf("[worker] failed to re-bind look-back/detail tools: %v", err)
 		return // on error the flag is not set; retried on next startup
+	}
+	_ = s.m.pg.SetSetting(flag, "true")
+}
+
+// seedDebriefMainAgentRebind moves record_debrief onto the main agent and off the
+// executors. The tool was first seeded bound to auto/worker/pentest (self-reported
+// notes); the debrief is now authored by the main agent after it reviews what the
+// workers and other agents did. SeedTool is first-insert-only, so the code binding
+// change never reaches an already-seeded row: this one-time rebind fixes old DBs.
+// Guarded by a settings flag so a user's later binding choices are not re-stomped.
+func (s *Server) seedDebriefMainAgentRebind() {
+	const flag = "debrief_mainagent_rebind_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	if err := s.m.pg.AddAgentToToolBinding("mainagent", []string{"record_debrief"}); err != nil {
+		log.Printf("[debrief] failed to bind record_debrief onto mainagent: %v", err)
+		return // flag not set; retried next startup
+	}
+	for _, a := range []string{"auto", "worker", "pentest"} {
+		if err := s.m.pg.RemoveAgentFromTool(a, "record_debrief"); err != nil {
+			log.Printf("[debrief] failed to unbind record_debrief from %s: %v", a, err)
+			return
+		}
 	}
 	_ = s.m.pg.SetSetting(flag, "true")
 }
