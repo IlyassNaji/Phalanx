@@ -2534,7 +2534,6 @@
   "Verifies the current state in a separate session, keeping each retest's verdict and evidence.": "Mevcut durumu ayrı bir oturumda doğrular; her yeniden testin kararını ve kanıtını saklar.",
   "Verify these conditions yourself; the system does not block on them. Use the \"Test search\" button below to run a real search and check.": "Bu koşulları kendiniz doğrulayın; sistem bunlar için engelleme yapmaz. Gerçek bir arama yapıp kontrol etmek için aşağıdaki \"Aramayı test et\" düğmesini kullanın.",
   "verify_package": "paket doğrulanıyor",
-  "Version · {version}": "Sürüm · {version}",
   "Version diff: v{from} → v{to} (current)": "Sürüm farkı: v{from} → v{to} (geçerli)",
   "Version history": "Sürüm geçmişi",
   "Version v1.1 · Effective 2026-10-11 · Please read all the following terms in full before signing in": "Sürüm v1.1 · Yürürlük tarihi 2026-10-11 · Giriş yapmadan önce lütfen aşağıdaki koşulların tamamını okuyun",

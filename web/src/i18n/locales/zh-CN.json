@@ -2534,7 +2534,6 @@
   "Verifies the current state in a separate session, keeping each retest's verdict and evidence.": "在独立会话中验证当前状态，保留每次复测的结论与证据。",
   "Verify these conditions yourself; the system does not block on them. Use the \"Test search\" button below to run a real search and check.": "是否满足上述条件由你自行确认，系统不做拦截；可用下方「测试搜索」按钮实际跑一次来验证。",
   "verify_package": "verify_package",
-  "Version · {version}": "版本 · {version}",
   "Version diff: v{from} → v{to} (current)": "版本差异：v{from} → v{to}（当前）",
   "Version history": "版本历史",
   "Version v1.1 · Effective 2026-10-11 · Please read all the following terms in full before signing in": "版本 v1.1 · 生效日期 2026-10-11 · 登录前请完整阅读以下全部条款",

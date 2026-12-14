@@ -40,7 +40,6 @@ const UPDATE_DISMISSED_KEY = "phalanx-update-dismissed";
 export function MainContent({ children }: { children: ReactNode }) {
   const currentUser = useCurrentUser();
   const pathname = usePathname();
-  const [version, setVersion] = useState("");
   // Only set when the backend has the opt-in update check on (PHALANX_UPDATE_CHECK) and found a newer release.
   const [latest, setLatest] = useState("");
 
@@ -48,11 +47,10 @@ export function MainContent({ children }: { children: ReactNode }) {
     api
       .health()
       .then((h) => {
-        setVersion((h.version ?? "").replace(/^v(?=\d)/, ""));
         const l = h.latest_version ?? "";
         setLatest(l && getLocalStorageValue(UPDATE_DISMISSED_KEY) !== l ? l : "");
       })
-      .catch(() => setVersion(""));
+      .catch(() => {});
   }, []);
 
   const updateBanner = latest ? (
@@ -102,9 +100,6 @@ export function MainContent({ children }: { children: ReactNode }) {
             <SearchDialog />
           </div>
           <div className="flex items-center gap-2">
-            {version && (
-              <span className="font-medium text-muted-foreground text-xs tabular-nums">{t("Version · {version}", { version })}</span>
-            )}
             <LayoutControls />
             <ThemeSwitcher />
             <AccountSwitcher users={[currentUser]} />
