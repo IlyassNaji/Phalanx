@@ -23,6 +23,7 @@ func (s *Server) platformTools() []actool.CoreTool {
 		s.toolCreateSkill(),
 		s.toolUpdateSkillFile(),
 		s.toolProposeSkill(),
+		s.toolRecordDebrief(),
 		s.toolCreateCustomTool(),
 		s.toolUpdateCustomTool(),
 		s.toolCreateMCP(),
@@ -48,6 +49,10 @@ func platformToolBindings(name string) json.RawMessage {
 	case "ask_operator", "propose_skill":
 		// operator input requests and skills learned from testing come from the executors
 		return json.RawMessage(`["worker","pentest"]`)
+	case "record_debrief":
+		// the retrospective is written by whoever runs the mission: the platform
+		// agent (planner/main) and the executors
+		return json.RawMessage(`["auto","worker","pentest"]`)
 	}
 	return json.RawMessage(`["auto"]`)
 }
