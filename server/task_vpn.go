@@ -40,7 +40,7 @@ type taskVPNTunnel struct {
 	doneOnce   sync.Once
 }
 
-// TaskVPNManager runs task-owned OpenVPN profiles in ARTEX's privileged network
+// TaskVPNManager runs task-owned OpenVPN profiles in PHALANX's privileged network
 // namespace. Agents request a tunnel through this manager; their shell processes
 // never receive CAP_NET_ADMIN.
 type TaskVPNManager struct {
@@ -59,7 +59,7 @@ func newTaskVPNManager(dataDir, keyDir string, ctx context.Context) *TaskVPNMana
 	_ = os.Chmod(profileDir, 0o700)
 	// These are sanitized private-key-bearing copies left by a prior process. The
 	// OpenVPN children receive a parent-death signal, so no prior process can still
-	// be using them after ARTEX starts again.
+	// be using them after PHALANX starts again.
 	if entries, err := os.ReadDir(profileDir); err == nil {
 		for _, entry := range entries {
 			if !entry.IsDir() && strings.EqualFold(filepath.Ext(entry.Name()), ".ovpn") {
@@ -112,10 +112,10 @@ func cloneTaskVPNState(in TaskVPNState) TaskVPNState {
 
 func (m *TaskVPNManager) connect(ctx context.Context, taskID int64, relPath string) (TaskVPNState, error) {
 	if _, err := exec.LookPath("openvpn"); err != nil {
-		return TaskVPNState{}, errors.New("OpenVPN is not installed in the ARTEX runtime")
+		return TaskVPNState{}, errors.New("OpenVPN is not installed in the PHALANX runtime")
 	}
 	if _, err := os.Stat("/dev/net/tun"); err != nil {
-		return TaskVPNState{}, errors.New("TUN is unavailable; enable the ARTEX CTF Docker Compose overlay and host TUN device")
+		return TaskVPNState{}, errors.New("TUN is unavailable; enable the PHALANX CTF Docker Compose overlay and host TUN device")
 	}
 	profile, content, err := m.readTaskProfile(taskID, relPath)
 	if err != nil {

@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/IlyassNaji/phalanx/db"
 	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
 	"golang.org/x/net/html"

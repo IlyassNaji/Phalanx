@@ -38,16 +38,16 @@ type CTFFlag struct {
 }
 
 type CTFState struct {
-	ProfileName   string    `json:"profile_name,omitempty"`
-	ProfileLoaded bool      `json:"profile_loaded"`
-	Status        string    `json:"status"`
-	Message       string    `json:"message,omitempty"`
+	ProfileName   string     `json:"profile_name,omitempty"`
+	ProfileLoaded bool       `json:"profile_loaded"`
+	Status        string     `json:"status"`
+	Message       string     `json:"message,omitempty"`
 	ConnectedAt   *time.Time `json:"connected_at,omitempty"`
-	LabName       string    `json:"lab_name,omitempty"`
-	Target        string    `json:"target,omitempty"`
-	Notes         string    `json:"notes,omitempty"`
-	Flags         []CTFFlag `json:"flags"`
-	VPNReady      bool      `json:"vpn_ready"`
+	LabName       string     `json:"lab_name,omitempty"`
+	Target        string     `json:"target,omitempty"`
+	Notes         string     `json:"notes,omitempty"`
+	Flags         []CTFFlag  `json:"flags"`
+	VPNReady      bool       `json:"vpn_ready"`
 }
 
 type CTFManager struct {
@@ -199,7 +199,7 @@ func (m *CTFManager) connect() (CTFState, error) {
 	}
 	if _, err := exec.LookPath("openvpn"); err != nil {
 		m.state.Status = "error"
-		m.state.Message = "OpenVPN is not installed in the ARTEX runtime"
+		m.state.Message = "OpenVPN is not installed in the PHALANX runtime"
 		_ = m.saveLocked()
 		state := m.snapshotLocked()
 		m.mu.Unlock()
@@ -207,7 +207,7 @@ func (m *CTFManager) connect() (CTFState, error) {
 	}
 	if _, err := os.Stat("/dev/net/tun"); err != nil {
 		m.state.Status = "error"
-		m.state.Message = "TUN is unavailable; enable the ARTEX CTF Docker Compose overlay and host TUN device"
+		m.state.Message = "TUN is unavailable; enable the PHALANX CTF Docker Compose overlay and host TUN device"
 		_ = m.saveLocked()
 		state := m.snapshotLocked()
 		m.mu.Unlock()
