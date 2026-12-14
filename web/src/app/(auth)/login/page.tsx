@@ -69,7 +69,7 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      const { token } = await api.login("ARTEX", password);
+      const { token } = await api.login("PHALANX", password);
       auth.setToken(token);
       window.location.replace("/function/tasks");
     } catch {

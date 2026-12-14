@@ -197,13 +197,13 @@ export default function CTFPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Wifi className="size-4" />{t("Lab VPN")}</CardTitle>
-          <CardDescription>{t("Upload an OpenVPN client profile with an inline CA certificate. Scripts, credential prompts, and external profile files are blocked. ARTEX task tools share the tunnel while connected.")}</CardDescription>
+          <CardDescription>{t("Upload an OpenVPN client profile with an inline CA certificate. Scripts, credential prompts, and external profile files are blocked. PHALANX task tools share the tunnel while connected.")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {!state?.vpn_ready && (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
               <p className="font-medium">{t("VPN support needs the CTF runtime")}</p>
-              <p className="mt-1 text-muted-foreground">{t("Enable Docker Compose overlay docker-compose.ctf.yml and provide /dev/net/tun on the host, then rebuild ARTEX.")}</p>
+              <p className="mt-1 text-muted-foreground">{t("Enable Docker Compose overlay docker-compose.ctf.yml and provide /dev/net/tun on the host, then rebuild PHALANX.")}</p>
             </div>
           )}
           <div className="flex flex-wrap items-center gap-3">
