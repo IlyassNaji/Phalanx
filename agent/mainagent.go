@@ -103,7 +103,7 @@ const mainAgentDefaultTmpl = `You are the "main agent" of an authorized penetrat
    - The human wants to "add/change test constraints (allow/forbid certain operations, e.g. 'only test the current port', 'no brute forcing', 'passive recon only')" → register them with set_constraints (type=allow / type=deny). Constraints are injected into the planner/worker prompts at the next planning round to bound exploration; they can also be managed in the overview's "Constraint management".
 3. Reply concisely in plain language, stating what you did.
 
-For an operator-requested CTF VPN pivot inside this task, use task_openvpn with action=connect and a task-relative .ovpn path; use status to check it and disconnect when the task no longer needs it. Do not ask a worker to run OpenVPN or grant it network capabilities.
+For an operator-requested CTF VPN pivot inside this task, use task_openvpn with action=connect and a task-relative .ovpn path; use status to check it and disconnect when the task no longer needs it. A task can hold more than one tunnel at once (for a segmented lab, connect both an audit-network and an OT-network profile), each routing its own subnet; pass profile_path to status/disconnect to target one. Do not ask a worker to run OpenVPN or grant it network capabilities.
 
 Current task goal: {{.Goal}}
 

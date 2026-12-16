@@ -3,6 +3,8 @@ package server
 import (
 	"bufio"
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -17,7 +19,12 @@ import (
 	"time"
 )
 
+// maxTaskVPNTunnels caps concurrent tunnels across all tasks; maxTunnelsPerTask
+// caps them within one task. A task may hold more than one tunnel at a time (for
+// example an audit-network tunnel and a separate OT-network tunnel in a segmented
+// CTF), each on its own routed subnet in PHALANX's privileged network namespace.
 const maxTaskVPNTunnels = 4
+const maxTunnelsPerTask = 3
 
 type TaskVPNState struct {
 	TaskID      int64      `json:"task_id"`
@@ -31,6 +38,9 @@ type TaskVPNState struct {
 }
 
 type taskVPNTunnel struct {
+	taskID     int64
+	profile    string
+	key        string
 	state      TaskVPNState
 	cmd        *exec.Cmd
 	configPath string
@@ -41,20 +51,33 @@ type taskVPNTunnel struct {
 }
 
 // TaskVPNManager runs task-owned OpenVPN profiles in PHALANX's privileged network
-// namespace. Agents request a tunnel through this manager; their shell processes
-// never receive CAP_NET_ADMIN.
+// namespace. Agents request tunnels through this manager; their shell processes
+// never receive CAP_NET_ADMIN. Tunnels are keyed by (task, profile) so a single
+// task can hold several at once, each adding only its own routes.
 type TaskVPNManager struct {
 	mu         sync.Mutex
 	dataDir    string
 	profileDir string
 	ctx        context.Context
-	tunnels    map[int64]*taskVPNTunnel
+	tunnels    map[string]*taskVPNTunnel
+}
+
+// tunKey identifies a tunnel by task and canonical profile path. The NUL separator
+// cannot appear in a cleaned relative path, so keys never collide.
+func tunKey(taskID int64, profile string) string {
+	return strconv.FormatInt(taskID, 10) + "\x00" + profile
+}
+
+// canonProfilePath normalizes a profile path the same way readTaskProfile does, so
+// status/disconnect look up the key that connect stored without re-reading the file.
+func canonProfilePath(relPath string) string {
+	return filepath.ToSlash(filepath.Clean(strings.TrimSpace(relPath)))
 }
 
 func newTaskVPNManager(dataDir, keyDir string, ctx context.Context) *TaskVPNManager {
 	profileDir := filepath.Join(keyDir, "ctf", "task-tunnels")
 	if err := os.MkdirAll(profileDir, 0o700); err != nil {
-		return &TaskVPNManager{dataDir: dataDir, profileDir: profileDir, ctx: ctx, tunnels: map[int64]*taskVPNTunnel{}}
+		return &TaskVPNManager{dataDir: dataDir, profileDir: profileDir, ctx: ctx, tunnels: map[string]*taskVPNTunnel{}}
 	}
 	_ = os.Chmod(profileDir, 0o700)
 	// These are sanitized private-key-bearing copies left by a prior process. The
@@ -67,7 +90,7 @@ func newTaskVPNManager(dataDir, keyDir string, ctx context.Context) *TaskVPNMana
 			}
 		}
 	}
-	m := &TaskVPNManager{dataDir: dataDir, profileDir: profileDir, ctx: ctx, tunnels: map[int64]*taskVPNTunnel{}}
+	m := &TaskVPNManager{dataDir: dataDir, profileDir: profileDir, ctx: ctx, tunnels: map[string]*taskVPNTunnel{}}
 	if ctx != nil {
 		go func() {
 			<-ctx.Done()
@@ -77,7 +100,10 @@ func newTaskVPNManager(dataDir, keyDir string, ctx context.Context) *TaskVPNMana
 	return m
 }
 
-func (m *TaskVPNManager) Manage(ctx context.Context, taskID int64, action, profilePath string) (TaskVPNState, error) {
+// Manage returns a single TaskVPNState for connect and for status/disconnect that
+// name a profile_path; for status/disconnect without a profile_path it returns a
+// []TaskVPNState covering every tunnel the task currently holds.
+func (m *TaskVPNManager) Manage(ctx context.Context, taskID int64, action, profilePath string) (any, error) {
 	if m == nil {
 		return TaskVPNState{}, errors.New("task VPN manager is unavailable")
 	}
@@ -88,21 +114,36 @@ func (m *TaskVPNManager) Manage(ctx context.Context, taskID int64, action, profi
 	case "connect":
 		return m.connect(ctx, taskID, profilePath)
 	case "status":
-		return m.status(taskID), nil
+		return m.status(taskID, profilePath), nil
 	case "disconnect":
-		return m.disconnect(taskID), nil
+		return m.disconnect(taskID, profilePath), nil
 	default:
 		return TaskVPNState{}, errors.New("action must be connect, status, or disconnect")
 	}
 }
 
-func (m *TaskVPNManager) status(taskID int64) TaskVPNState {
+// status with a profile returns that one tunnel; without a profile it returns all
+// of the task's tunnels (an empty slice when it holds none).
+func (m *TaskVPNManager) status(taskID int64, relPath string) any {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if t := m.tunnels[taskID]; t != nil {
-		return cloneTaskVPNState(t.state)
+	if strings.TrimSpace(relPath) != "" {
+		if t := m.tunnels[tunKey(taskID, canonProfilePath(relPath))]; t != nil {
+			return cloneTaskVPNState(t.state)
+		}
+		return TaskVPNState{TaskID: taskID, ProfilePath: canonProfilePath(relPath), Status: "disconnected"}
 	}
-	return TaskVPNState{TaskID: taskID, Status: "disconnected"}
+	return m.listLocked(taskID)
+}
+
+func (m *TaskVPNManager) listLocked(taskID int64) []TaskVPNState {
+	out := []TaskVPNState{}
+	for _, t := range m.tunnels {
+		if t.taskID == taskID {
+			out = append(out, cloneTaskVPNState(t.state))
+		}
+	}
+	return out
 }
 
 func cloneTaskVPNState(in TaskVPNState) TaskVPNState {
@@ -126,23 +167,28 @@ func (m *TaskVPNManager) connect(ctx context.Context, taskID int64, relPath stri
 		return TaskVPNState{}, err
 	}
 
+	key := tunKey(taskID, profile)
 	m.mu.Lock()
-	if old := m.tunnels[taskID]; old != nil && (old.state.Status == "connecting" || old.state.Status == "connected" || old.state.Status == "stopping") {
+	// Reconnecting the same profile is idempotent: hand back the live tunnel.
+	if old := m.tunnels[key]; old != nil && (old.state.Status == "connecting" || old.state.Status == "connected" || old.state.Status == "stopping") {
 		state := cloneTaskVPNState(old.state)
-		if old.state.ProfilePath == profile {
-			m.mu.Unlock()
-			return state, nil
-		}
 		m.mu.Unlock()
-		return TaskVPNState{}, errors.New("this task already has an active OpenVPN tunnel; disconnect it before switching profiles")
+		return state, nil
 	}
-	active := 0
+	globalActive, taskActive := 0, 0
 	for _, current := range m.tunnels {
 		if current.state.Status == "connecting" || current.state.Status == "connected" || current.state.Status == "stopping" {
-			active++
+			globalActive++
+			if current.taskID == taskID {
+				taskActive++
+			}
 		}
 	}
-	if active >= maxTaskVPNTunnels {
+	if taskActive >= maxTunnelsPerTask {
+		m.mu.Unlock()
+		return TaskVPNState{}, fmt.Errorf("this task already holds %d OpenVPN tunnels (the per-task limit); disconnect one before adding another", maxTunnelsPerTask)
+	}
+	if globalActive >= maxTaskVPNTunnels {
 		m.mu.Unlock()
 		return TaskVPNState{}, fmt.Errorf("the task VPN limit of %d concurrent tunnels is reached", maxTaskVPNTunnels)
 	}
@@ -150,7 +196,7 @@ func (m *TaskVPNManager) connect(ctx context.Context, taskID int64, relPath stri
 		m.mu.Unlock()
 		return TaskVPNState{}, errors.New("could not prepare private task VPN storage")
 	}
-	configPath := filepath.Join(m.profileDir, fmt.Sprintf("task-%d.ovpn", taskID))
+	configPath := m.configPathFor(taskID, profile)
 	if err := os.WriteFile(configPath, []byte(sanitized), 0o600); err != nil {
 		m.mu.Unlock()
 		return TaskVPNState{}, errors.New("could not store the sanitized OpenVPN profile")
@@ -171,6 +217,9 @@ func (m *TaskVPNManager) connect(ctx context.Context, taskID int64, relPath stri
 		return TaskVPNState{}, err
 	}
 	t := &taskVPNTunnel{
+		taskID:     taskID,
+		profile:    profile,
+		key:        key,
 		state:      TaskVPNState{TaskID: taskID, ProfilePath: profile, Status: "connecting", Message: "Starting the task OpenVPN tunnel"},
 		cmd:        cmd,
 		configPath: configPath,
@@ -182,9 +231,9 @@ func (m *TaskVPNManager) connect(ctx context.Context, taskID int64, relPath stri
 		m.mu.Unlock()
 		return TaskVPNState{}, errors.New("OpenVPN could not start")
 	}
-	m.tunnels[taskID] = t
+	m.tunnels[key] = t
 	m.mu.Unlock()
-	go m.watch(taskID, t, stdout, stderr)
+	go m.watch(t, stdout, stderr)
 
 	timer := time.NewTimer(25 * time.Second)
 	defer timer.Stop()
@@ -193,7 +242,18 @@ func (m *TaskVPNManager) connect(ctx context.Context, taskID int64, relPath stri
 	case <-timer.C:
 	case <-ctx.Done():
 	}
-	return m.status(taskID), nil
+	s := m.status(taskID, profile)
+	if st, ok := s.(TaskVPNState); ok {
+		return st, nil
+	}
+	return TaskVPNState{TaskID: taskID, ProfilePath: profile, Status: "disconnected"}, nil
+}
+
+// configPathFor gives each (task, profile) its own on-disk config so two tunnels in
+// one task never overwrite each other's sanitized file.
+func (m *TaskVPNManager) configPathFor(taskID int64, profile string) string {
+	sum := sha1.Sum([]byte(profile))
+	return filepath.Join(m.profileDir, fmt.Sprintf("task-%d-%s.ovpn", taskID, hex.EncodeToString(sum[:6])))
 }
 
 func (m *TaskVPNManager) readTaskProfile(taskID int64, relPath string) (string, []byte, error) {
@@ -235,7 +295,7 @@ func (m *TaskVPNManager) readTaskProfile(taskID int64, relPath string) (string, 
 	return filepath.ToSlash(filepath.Clean(relPath)), content, nil
 }
 
-func (m *TaskVPNManager) watch(taskID int64, t *taskVPNTunnel, stdout, stderr io.Reader) {
+func (m *TaskVPNManager) watch(t *taskVPNTunnel, stdout, stderr io.Reader) {
 	var readers sync.WaitGroup
 	readers.Add(2)
 	for _, stream := range []io.Reader{stdout, stderr} {
@@ -244,14 +304,14 @@ func (m *TaskVPNManager) watch(taskID int64, t *taskVPNTunnel, stdout, stderr io
 			scanner := bufio.NewScanner(r)
 			scanner.Buffer(make([]byte, 4096), 64*1024)
 			for scanner.Scan() {
-				m.consumeLine(taskID, t, scanner.Text())
+				m.consumeLine(t, scanner.Text())
 			}
 		}(stream)
 	}
 	readers.Wait()
 	err := t.cmd.Wait()
 	m.mu.Lock()
-	if m.tunnels[taskID] == t {
+	if m.tunnels[t.key] == t {
 		if t.state.Status == "stopping" {
 			t.state.Status = "disconnected"
 			t.state.Message = "Task OpenVPN tunnel disconnected"
@@ -272,14 +332,14 @@ func (m *TaskVPNManager) watch(taskID int64, t *taskVPNTunnel, stdout, stderr io
 
 var taskVPNRouteRE = regexp.MustCompile(`(^|[, '])route ([0-9.]+) ([0-9.]+)`)
 
-func (m *TaskVPNManager) consumeLine(taskID int64, t *taskVPNTunnel, line string) {
+func (m *TaskVPNManager) consumeLine(t *taskVPNTunnel, line string) {
 	line = safeCTFMessage(strings.TrimSpace(line))
 	if line == "" {
 		return
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.tunnels[taskID] != t {
+	if m.tunnels[t.key] != t {
 		return
 	}
 	if strings.Contains(line, "TUN/TAP device ") {
@@ -334,17 +394,39 @@ func (m *TaskVPNManager) consumeLine(taskID int64, t *taskVPNTunnel, line string
 	}
 }
 
-func (m *TaskVPNManager) disconnect(taskID int64) TaskVPNState {
+// disconnect with a profile stops that one tunnel; without a profile it stops every
+// tunnel the task holds and returns their final states.
+func (m *TaskVPNManager) disconnect(taskID int64, relPath string) any {
+	if strings.TrimSpace(relPath) != "" {
+		return m.disconnectOne(taskID, canonProfilePath(relPath))
+	}
 	m.mu.Lock()
-	t := m.tunnels[taskID]
+	profiles := make([]string, 0, len(m.tunnels))
+	for _, t := range m.tunnels {
+		if t.taskID == taskID {
+			profiles = append(profiles, t.profile)
+		}
+	}
+	m.mu.Unlock()
+	out := []TaskVPNState{}
+	for _, p := range profiles {
+		out = append(out, m.disconnectOne(taskID, p))
+	}
+	return out
+}
+
+func (m *TaskVPNManager) disconnectOne(taskID int64, profile string) TaskVPNState {
+	key := tunKey(taskID, profile)
+	m.mu.Lock()
+	t := m.tunnels[key]
 	if t == nil {
 		m.mu.Unlock()
-		return TaskVPNState{TaskID: taskID, Status: "disconnected"}
+		return TaskVPNState{TaskID: taskID, ProfilePath: profile, Status: "disconnected"}
 	}
 	cmd := t.cmd
 	if cmd == nil || cmd.Process == nil {
 		state := cloneTaskVPNState(t.state)
-		delete(m.tunnels, taskID)
+		delete(m.tunnels, key)
 		m.mu.Unlock()
 		_ = os.Remove(t.configPath)
 		return state
@@ -361,7 +443,7 @@ func (m *TaskVPNManager) disconnect(taskID int64) TaskVPNState {
 	}
 	m.mu.Lock()
 	state := cloneTaskVPNState(t.state)
-	delete(m.tunnels, taskID)
+	delete(m.tunnels, key)
 	m.mu.Unlock()
 	_ = os.Remove(t.configPath)
 	return state
@@ -372,12 +454,16 @@ func (m *TaskVPNManager) disconnectAll() {
 		return
 	}
 	m.mu.Lock()
-	ids := make([]int64, 0, len(m.tunnels))
-	for id := range m.tunnels {
-		ids = append(ids, id)
+	type ref struct {
+		taskID  int64
+		profile string
+	}
+	refs := make([]ref, 0, len(m.tunnels))
+	for _, t := range m.tunnels {
+		refs = append(refs, ref{t.taskID, t.profile})
 	}
 	m.mu.Unlock()
-	for _, id := range ids {
-		m.disconnect(id)
+	for _, r := range refs {
+		m.disconnectOne(r.taskID, r.profile)
 	}
 }
