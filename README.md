@@ -815,10 +815,11 @@ Operational security properties:
 
 ## Credits and changes
 
-PHALANX is maintained by [IlyassNaji](https://github.com/IlyassNaji). It is a modified version of an
-open-source project created by [Autumn-27](https://github.com/Autumn-27) and continued by
-[BaaRai](https://github.com/BaaRai) and other contributors, whose authorship is preserved in the git
-history.
+PHALANX is maintained by [IlyassNaji](https://github.com/IlyassNaji). It is a modified version of
+**ARTEX**, an open-source project created by [Autumn-27](https://github.com/Autumn-27) and continued
+by [BaaRai](https://github.com/BaaRai) and other contributors, whose authorship is preserved in the
+git history. The original ARTEX repository is no longer public, so the links point to the authors'
+profiles.
 
 Modified by IlyassNaji since December 2026 and distributed under the same license, AGPL-3.0.
 
